@@ -50,7 +50,7 @@ box-shadow:0 6px 0 #0b3f93,0 14px 22px rgba(18,89,196,.38),inset 0 2px 0 rgba(25
 .fld .mx{border:0;background:#e2f0ff;color:#1259c4;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer}
 .fld .tg{font-size:12px;font-weight:800;color:var(--mu);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 /* layout */
-#app{position:relative;z-index:1;width:100%;max-width:520px;padding:14px 16px calc(112px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:14px}
+#app{position:relative;z-index:1;width:100%;max-width:520px;zoom:.84;padding:14px 16px calc(112px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:14px}
 .hd{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
 .lg{width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.25em;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(20,80,160,.35);background:#fff}
@@ -319,7 +319,7 @@ const CFG={
   INTRO_ALWAYS:false   // true = hello + account-age screens har baar; false = sirf pehli baar
 };
 /* BabyDoge logo: yahan naya DIRECT image link paste karein (i.ibb.co/... wala, .jpg ya .png end hona chahiye) */
-const BABYDOGE_LOGO='PASTE_NEW_BABYDOGE_DIRECT_IMAGE_LINK_HERE';
+const BABYDOGE_LOGO='https://i.ibb.co/SDbm2FV9/7119a54166eb3822773fb32ba9b112cc-1.jpg';
 /* Coins: $GOLD ka internal balance key 'zex' hai (server contract). 1 $GOLD = 1 BabyDoge ki live USD price. */
 const COINS={
   zex:{sym:'$GOLD',dp:2,bg:'linear-gradient(135deg,#f7b928,#ff8a00)',fg:'#2a1a00',t:'G',logo:CFG.LOGO},
