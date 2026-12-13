@@ -75,10 +75,16 @@ const match = (doc, filter) => Object.entries(filter || {}).every(([k, c]) => {
 });
 
 // Filter ka jitna hissa SQL me ho sake (index use ho). exact=true => poora filter SQL me hai.
-function toSQL(filter) {
-    const where = [], vals = []; let exact = true;
+function toSQL(filter, vals = []) {
+    const where = []; let exact = true;
     const add = v => '$' + vals.push(v);
     for (const [k, c] of Object.entries(filter || {})) {
+        if (k === '$or') {
+            exact = false;
+            const parts = c.map(f => toSQL(f, vals));
+            if (parts.every(p => p.sql)) where.push('(' + parts.map(p => '(' + p.sql.slice(7) + ')').join(' OR ') + ')');
+            continue;
+        }
         if (k[0] === '$') { exact = false; continue; }
         if (typeof c === 'string' || typeof c === 'boolean') where.push(`${jtext(k)} = ${add(String(c))}`);
         else if (isPlain(c)) {
@@ -478,7 +484,7 @@ const YT_CLAIM_DELAY = 10 * 1000;
 // ---------- CHANNELS ----------
 const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Channel', url: 'https://t.me/updatechanneluta' };
 // Start verification: dono join karna lazmi (YouTube verify nahi hota)
-const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', url: 'https://t.me/freeappsairdrops' };
+const CHANNEL_PAYMENTS = { id: '@paymentssb', name: 'Payments Channel', url: 'https://t.me/paymentssb' };
 const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
@@ -493,7 +499,7 @@ const YT_TASKS = ['yt1', 'yt2'];
 // Welcome image (DIRECT link). Env WELCOME_IMG se badal sakte ho. '' = sirf text.
 const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     ? process.env.WELCOME_IMG
-    : 'https://i.ibb.co/MxgRYNdb/file-000000005638820b9fa51ec564b6d610.png';
+    : 'https://i.ibb.co/21NcBVXP/989d78af57c97c981e93849ed8e58425.jpg';
 
 const WELCOME_TEXT = 'Hello, welcome to <b>$GOLD COIN</b>! 🚀 Get ready for an exciting earning experience!\n\n' +
     'Join us, complete daily tasks, check in every day, watch ads and invite your friends to earn $GOLD! ' +
@@ -1304,6 +1310,16 @@ app.use('/api', (req, res, next) => {
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+// SECURITY: scanner / script tools ko app ka page na do, search engine index na kare
+app.use((req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org");
+    if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html') && AF.isAutomationUA(req.headers['user-agent'])) {
+        return res.status(403).send('Forbidden');
+    }
+    next();
+});
 // index.html ko cache na karo taake Telegram hamesha naya version le
 app.use(express.static(path.join(__dirname, 'public'), {
     setHeaders: (res, filePath) => {
@@ -1476,7 +1492,7 @@ app.post('/api/task', auth, wrap(async (req, res) => {
 // Render env: MONETAG_SECRET. Postback URL:
 //   https://YOUR-DOMAIN/api/monetag/postback?secret=MONETAG_SECRET&ymid={ymid}&event={event_type}&reward={reward_event_type}
 const MONETAG_SECRET = process.env.MONETAG_SECRET || '';
-const AD_VERIFY = !!MONETAG_SECRET;
+const AD_VERIFY = false;   // Direct link ads: SDK postback nahi hota, server 15s timer check karta hai
 app.get('/api/monetag/postback', wrap(async (req, res) => {
     if (!AD_VERIFY || !safeEq(req.query.secret || '', MONETAG_SECRET)) return res.sendStatus(403);
     const ymid = String(req.query.ymid || '');
@@ -1506,11 +1522,7 @@ async function adClaimDiagnose(u, tok, now, req) {
     if (f.status === 'EXPIRED') return { msg: expired, act: 'LOG' };
     const watched = now - (Number(f.startedAt) || 0);
     if (watched < AD_MIN_WATCH_MS) {
-        const left = Math.ceil((AD_MIN_WATCH_MS - watched) / 1000);
-        const act = await secRecord(u.id, 'EARLY_CLAIM', AF.W.EARLY_CLAIM, { sessionId: sid, txId: f.txId, ip, reason: `claimed after ${Math.round(watched)}ms` });
-        // 15s se pehle claim/wapas = session khatam, dobara Open karna hoga
-        await AdSession.updateOne({ _id: f._id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
-        return { msg: `Ad closed too early (${left}s needed). No reward. Please watch the full ad again.`, act };
+        return { msg: 'Please watch the ad for 15 seconds, then claim.', act: 'LOG' };
     }
     if (AD_VERIFY && !f.monetagOk) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
     await AdSession.updateOne({ _id: f._id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
@@ -1522,7 +1534,7 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
     const sg = secGate(u, 'ads');
     if (sg) return res.status(403).json({ ok: false, ...sg });
-    if (!rl('adstart:' + u.id, 8, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
+    if (!rl('adstart:' + u.id, 20, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
     const ua = await secUaCheck(u, req);
     if (ua === 'BLOCKED' || ua === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(ua) });
     const guard = await telegramGuard(u);
@@ -1533,23 +1545,16 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
         // Ek waqt me sirf ek ad. Pichla ad 15s se pehle wapas = khatam (reopen). 15s guzar gaye = pehle Claim zaroori.
         const open = await AdSession.findOne({ userId: u.id, status: 'OPEN' }).lean();
         if (open) {
-            const age = now - open.startedAt;
-            if (age < AD_MIN_WATCH_MS) {
-                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
-            } else if (age < AD_TOKEN_TTL_MS) {
-                return { error: 'Please tap Claim on your current ad first.' };
-            } else {
-                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+            if (now - open.startedAt < AD_TOKEN_TTL_MS) {
+                await AdSession.updateOne({ _id: open._id, status: 'OPEN' }, { $set: { startedAt: now } });
+                return { token: open.token, txId: open.txId };
             }
+            await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
         }
         const hourN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 3600e3 } });
         if (hourN >= AD_MAX_PER_HOUR) return { error: 'Ad limit reached for this hour. Please try again later.' };
         const dayN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 86400e3 } });
         if (dayN >= AD_MAX_PER_DAY) return { error: 'Daily ad limit reached. Please come back tomorrow.' };
-        if (u.adLastClaim && now - Number(u.adLastClaim) < AD_NEXT_MIN_MS) {
-            const fa = await secRecord(u.id, 'FAST_AD_CYCLE', AF.W.FAST_AD_CYCLE, { ip: normIp(req.ip), reason: 'next ad opened ' + (now - Number(u.adLastClaim)) + 'ms after claim' });
-            if (fa === 'BLOCKED' || fa === 'RESTRICTED') return { sec: fa };
-        }
         const token = crypto.randomBytes(16).toString('hex');
         const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
         await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
