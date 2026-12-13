@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://gold-coin-1-o3z6.onrender.com">
 <script>fetch('https://gold-coin-1-o3z6.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="//libtl.com/sdk.js" data-zone="12485649" data-sdk="show_12485649"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Dancing+Script:wght@600&display=swap">
 <style>
@@ -195,6 +196,162 @@ box-shadow:inset -10px -14px 26px rgba(10,60,150,.45),inset 8px 10px 20px rgba(2
 .unl i{color:#1259c4}.unl small{color:var(--mu)}
 .ag1{color:var(--ink)}.ag2 b{color:#e08600}.ag2 span{color:var(--mu)}.ag3{color:var(--mu)}
 </style>
+<style id="gold-theme">
+/* ===== LUXURY GOLD 3D THEME (sirf visual styling; HTML, JS, API, rewards aur logic same) ===== */
+:root{--ink:#2b1d08;--mu:#6b5530;--deep:#b8860b;--sky:#f5c542;--glass:linear-gradient(160deg,#fffdf7,#f3e9d2)}
+body{color:#2b1d08;background:radial-gradient(900px 620px at 50% -12%,rgba(255,196,64,.30),transparent 62%),radial-gradient(640px 520px at 100% 100%,rgba(212,160,23,.20),transparent 60%),radial-gradient(520px 420px at 0% 60%,rgba(255,215,120,.12),transparent 60%),linear-gradient(180deg,#140c05 0%,#22150a 45%,#0d0703 100%)}
+/* background decor: golden orbs */
+.wb{opacity:.55;background:radial-gradient(circle at 30% 26%,rgba(255,255,240,.95) 0 6%,transparent 7%),radial-gradient(circle at 42% 36%,#ffe27a,#d99a1c 55%,#7a4a06);box-shadow:inset -10px -14px 26px rgba(90,50,0,.55),inset 8px 10px 20px rgba(255,240,180,.55),0 18px 34px rgba(255,170,30,.28)}
+.bub{border:1.5px solid rgba(255,226,140,.5);background:radial-gradient(circle at 30% 30%,rgba(255,240,190,.45),rgba(255,190,60,.06))}
+/* buttons: glossy 3D metallic gold */
+.gb{color:#2a1800;text-shadow:0 1px 0 rgba(255,255,220,.7);border:1px solid #fff0a8;background:linear-gradient(180deg,#fff4bf 0%,#f5c542 38%,#c8901a 72%,#9a6610 100%);box-shadow:0 6px 0 #7a4f08,0 14px 24px rgba(0,0,0,.45),0 0 18px rgba(255,190,60,.35),inset 0 2px 0 rgba(255,255,255,.75)}
+.gb:hover{filter:brightness(1.06)}
+.gb:active{transform:translateY(5px);box-shadow:0 1px 0 #7a4f08,0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)}
+.gb.sm{box-shadow:0 4px 0 #7a4f08,0 8px 14px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.75)}
+.gb.sm:active{box-shadow:0 1px 0 #7a4f08,inset 0 2px 0 rgba(255,255,255,.5)}
+.gb.mint{background:linear-gradient(180deg,#fff8d6,#f1d27a 50%,#d4a53a);box-shadow:0 6px 0 #8a5a0c,0 14px 24px rgba(0,0,0,.45),0 0 18px rgba(255,190,60,.3),inset 0 2px 0 rgba(255,255,255,.8)}
+.gb.off{color:#a8925c;text-shadow:none;border-color:#6d5630;background:linear-gradient(180deg,#5b4726,#3a2b15);box-shadow:0 3px 0 #1f160a,inset 0 2px 0 rgba(255,220,140,.15)}
+/* cards: pearl white glossy with bright gold border */
+.gl{background:var(--glass);border:2px solid #e2b449;box-shadow:0 0 0 1px rgba(255,236,160,.35),0 16px 32px rgba(0,0,0,.45),0 0 26px rgba(255,190,60,.22),inset 0 2px 0 #fff,inset 0 -10px 22px rgba(200,150,40,.14)}
+.bal{animation:goldPulse 4s ease-in-out infinite}
+@keyframes goldPulse{0%,100%{box-shadow:0 16px 32px rgba(0,0,0,.45),0 0 22px rgba(255,190,60,.18)}50%{box-shadow:0 16px 32px rgba(0,0,0,.45),0 0 34px rgba(255,200,80,.38)}}
+.bal .n{background:linear-gradient(180deg,#e9b53a,#b07a12 60%,#7a5008);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* text colours: dark on pearl cards, champagne on the dark background */
+#app .mu{color:#e6d3a0}#app .mu b{color:#fff1c2}
+#app .cap{color:#e6d3a0}
+#app .gl .mu{color:#6b5530}#app .gl .mu b{color:#2b1d08}
+#app .gl .cap{color:#7a5c1e}
+.kv{color:#6b5530}.kv b{color:#2b1d08}
+h2.t{color:#ffe9a0;text-shadow:0 2px 14px rgba(255,190,60,.45)}
+.brand{color:#ffe9a0;text-shadow:0 2px 12px rgba(255,190,60,.35)}
+.me{background:linear-gradient(160deg,#fffdf7,#f3e9d2)}.me small{color:#7a5c1e}.me b{color:#2b1d08}
+.me i{background:linear-gradient(180deg,#fff4bf,#e0a526 55%,#9a6610);color:#2a1800}
+/* icons: gold metallic everywhere (overrides old inline colours) */
+.ic,.ic.yt,.ic.ad{background:linear-gradient(180deg,#fff4bf,#f5c542 45%,#b8860b)!important;color:#2a1800!important;box-shadow:0 4px 0 #7a4f08,inset 0 2px 0 rgba(255,255,255,.7)!important}
+/* quick menu */
+.qm button{background:linear-gradient(180deg,#fffdf7,#f1e4c0);color:#2b1d08;border:1.5px solid #e2b449;box-shadow:0 5px 0 #b8860b,0 10px 18px rgba(0,0,0,.35),inset 0 2px 0 #fff}
+.qm button:hover{transform:translateY(-2px)}
+.qm button:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
+/* segmented tabs */
+.seg button{color:#6b5530}
+.seg button.on{background:linear-gradient(180deg,#fff8d6,#f1d27a);color:#2a1800;box-shadow:0 3px 8px rgba(120,80,0,.3),inset 0 2px 0 #fff}
+/* coin chips */
+.cc button{background:linear-gradient(180deg,#fffdf7,#f1e4c0);color:#6b5530;border:1px solid #e2b449;box-shadow:0 4px 0 #b8860b,inset 0 2px 0 #fff}
+.cc button.on{color:#2a1800;background:linear-gradient(180deg,#fff8d6,#f5c542);box-shadow:0 0 0 2px #ffd65a,0 4px 0 #8a5a0c,inset 0 2px 0 #fff}
+/* input fields */
+.fld{background:linear-gradient(180deg,#fffdf7,#f3e9d2);border:1.5px solid #d9a520;box-shadow:inset 0 2px 5px rgba(120,80,0,.12)}
+.fld:focus-within{border-color:#ffd65a;box-shadow:0 0 0 4px rgba(255,200,80,.28),inset 0 2px 5px rgba(120,80,0,.1)}
+.fld>i{color:#b8860b}.fld input{color:#2b1d08}.fld input::placeholder{color:#9c8456}
+.fld .mx{background:#f7e7b4;color:#7a4f08}.fld .tg{color:#6b5530}
+/* stats, pills, rewards, tags */
+.st div{background:linear-gradient(180deg,#fff8e6,#efdcae);box-shadow:inset 0 2px 5px rgba(120,80,0,.18),0 2px 0 #d9b25a}
+.st b{color:#8a5a0c}.st small{color:#7a5c1e}
+.pill{background:linear-gradient(180deg,#fff4c9,#f1d27a);color:#7a4f08;box-shadow:inset 0 2px 4px rgba(120,80,0,.2)}
+.rw{background:#d9f5e4;color:#137a4a}
+.th{color:#7a5c1e}.tr{border-top:1px solid #e6d3a0}.row+.row{border-top:1px dashed #e0c98f}
+.ci div{background:#f7edd2;color:#6b5530}.ci div b{color:#2b1d08}
+.ci .dn{background:#d9f5e4;color:#137a4a}
+.ci .cur{box-shadow:0 0 0 2px #f5c542,0 0 14px rgba(245,197,66,.5)}
+.as>div{background:linear-gradient(180deg,#fff8e6,#efdcae);box-shadow:inset 0 2px 5px rgba(120,80,0,.15)}
+.as b{color:#2b1d08}.as small{color:#7a5c1e}
+.recv{color:#8a5a0c}
+.tag{background:#d9f5e4;color:#137a4a}.tag.p{background:#fbe7a6;color:#7a4f08}.tag.x{background:#ffe0e0;color:#b3261e}
+.emp{color:#6b5530}
+/* withdraw selected-coin balance box */
+.wdbig{background:linear-gradient(180deg,#2a1a08,#120a03);border:1.5px solid #d9a520;box-shadow:inset 0 2px 0 rgba(255,220,140,.12),0 10px 22px rgba(0,0,0,.4),0 0 18px rgba(255,190,60,.2)}
+.wdbig .cap{color:#e6c97a}.wdbig .wn{color:#ffe9a0}.wdbig .wn small{color:#e6c97a}
+/* bottom navigation */
+.dock div{background:linear-gradient(180deg,#2a1a08,#120a03);border:1.5px solid #d9a520;box-shadow:0 16px 34px rgba(0,0,0,.55),0 0 24px rgba(255,190,60,.25),inset 0 1px 0 rgba(255,236,170,.2)}
+.dk{color:#c9a85a}
+.dk i{background:rgba(255,220,140,.08)}
+.dk.on{color:#ffe27a}
+.dk.on i{color:#2a1800;background:linear-gradient(180deg,#fff4bf,#f5c542 50%,#b8860b);box-shadow:0 4px 0 #7a4f08,0 8px 16px rgba(245,197,66,.45),inset 0 2px 0 rgba(255,255,255,.7)}
+/* links / channel rows / overlays / toast */
+.ch{background:linear-gradient(180deg,#fffdf7,#f3e9d2);border:1.5px solid #e2b449;color:#2b1d08}
+.av{background:radial-gradient(circle at 32% 24%,#fff8d6,#f5c542 55%,#9a6610);box-shadow:0 8px 0 #7a4f08,0 18px 28px rgba(245,197,66,.35),inset 0 4px 10px rgba(255,255,255,.7)}
+.ov{background:radial-gradient(700px 500px at 50% 10%,rgba(255,196,64,.22),transparent 65%),linear-gradient(180deg,#140c05,#0a0603)}
+.mo{background:rgba(8,5,2,.72)}
+.mo dl{background:#f9f0d8}.mo dt{color:#7a5c1e}
+#toast{background:linear-gradient(180deg,#2a1a08,#140c04);color:#ffe9a0;border:1.5px solid #d9a520;box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 20px rgba(255,190,60,.25)}
+/* intro screens */
+#intro{background:#0b0704;color:#ffe9a0}
+.is{background:radial-gradient(520px 420px at 50% 36%,rgba(255,200,80,.22),transparent 70%),radial-gradient(420px 360px at 50% 80%,rgba(212,160,23,.14),transparent 70%),linear-gradient(180deg,#1a1006,#0b0704)}
+.is::before,.is::after{opacity:.5;background:radial-gradient(circle at 30% 26%,rgba(255,255,240,.95) 0 6%,transparent 7%),radial-gradient(circle at 42% 36%,#ffe27a,#d99a1c 55%,#7a4a06);box-shadow:inset -10px -14px 26px rgba(90,50,0,.55),inset 8px 10px 20px rgba(255,240,180,.5),0 18px 34px rgba(255,170,30,.3)}
+.orb2{background:radial-gradient(circle at 32% 24%,#fff8d6,#f5c542 55%,#9a6610);box-shadow:0 0 0 2px #fff1b0,0 9px 0 #7a4f08,0 22px 40px rgba(245,197,66,.4),inset 0 4px 10px rgba(255,255,255,.7)}
+.orb2 img{background:#fff8d6;border:3px solid #fff1b0}
+.wm{background:linear-gradient(180deg,#fff1b0,#f5c542 50%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(255,190,60,.35))}
+.wl{background:linear-gradient(90deg,transparent,#f5c542,transparent)}
+.hd2{color:#c9a85a}
+.hello{color:#ffe9a0;text-shadow:0 0 28px rgba(255,200,80,.6),0 0 70px rgba(255,170,30,.35)}
+.is .wt{color:#fff1c2}.is .ws{color:#c9a85a}.is .ws b{color:#ffe27a}
+.is .ag1{color:#fff1c2}.is .ag2 b{color:#ffd65a}.is .ag2 span{color:#c9a85a}.is .ag3{color:#c9a85a}
+.pbar{background:#2a1d0c;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.pbar i{background:linear-gradient(90deg,#b8860b,#fff1b0);box-shadow:0 0 10px rgba(255,210,90,.8)}
+.pmsg{color:#c9a85a}.pmsg b{color:#fff1c2}
+.nx{background:linear-gradient(180deg,#fff4bf,#f5c542 45%,#b8860b);color:#2a1800;text-shadow:0 1px 0 rgba(255,255,220,.6);box-shadow:0 6px 0 #7a4f08,0 14px 26px rgba(0,0,0,.5),0 0 22px rgba(255,190,60,.35)}
+.nx:active{transform:translateY(5px);box-shadow:0 1px 0 #7a4f08}
+.chip{background:linear-gradient(180deg,#2a1a08,#140c04);border:1.5px solid #d9a520;color:#ffe9a0;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.chip i{background:radial-gradient(circle,#fff8d6,#f5c542 60%,#9a6610)}
+.unl{background:linear-gradient(180deg,#2a1a08,#140c04);border:1.5px solid #d9a520;color:#ffe9a0;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.unl i{color:#ffd65a}.unl b{color:#fff1c2}.unl small{color:#c9a85a}
+@media(prefers-reduced-motion:reduce){.bal{animation:none}}
+</style>
+<style id="splash-pro">
+/* ===== PROFESSIONAL SPLASH / LOADING (white + 3D gold, sirf visual; logic same) ===== */
+#intro{background:#fbf8ef;color:#2b1d08}
+.is{background:radial-gradient(560px 460px at 50% 30%,#ffffff 0,transparent 70%),radial-gradient(620px 520px at 100% 100%,rgba(255,200,60,.28),transparent 62%),radial-gradient(520px 440px at 0% 0%,rgba(255,200,60,.26),transparent 60%),linear-gradient(180deg,#fffdf6,#f7efd6)}
+.is::before,.is::after{display:none}
+/* 3D gold coin with orbit ring */
+.orb2{position:relative;width:180px;height:180px;padding:8px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fffbe0 0,#ffe066 18%,#f5b800 48%,#c98a00 78%,#8f5a00 100%);box-shadow:inset 0 -6px 14px rgba(120,70,0,.45),inset 0 6px 12px rgba(255,255,220,.7),0 18px 36px rgba(200,140,0,.45);animation:bob 4s ease-in-out infinite}
+.orb2::after{content:"";position:absolute;left:-16%;right:-16%;top:36%;height:32%;border-radius:50%;border:5px solid #ffcf2e;box-shadow:0 0 12px rgba(255,200,0,.75);transform:rotate(-14deg);pointer-events:none;z-index:2}
+.orb2 img{background:#fff8d6;border:3px solid #fff1b0;position:relative;z-index:1}
+/* GOLD COIN wordmark, 3D gold */
+.wm{font-size:44px;font-weight:900;letter-spacing:.06em;padding-left:0;margin-top:26px;background:linear-gradient(180deg,#fff6b0 0%,#ffcf1f 35%,#e09500 62%,#b96f00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #9a5d00) drop-shadow(0 6px 10px rgba(180,110,0,.35))}
+.wl{width:260px;height:3px;margin:14px auto 12px;border-radius:3px;background:linear-gradient(90deg,transparent,#e0a000,transparent)}
+/* bot handle with gold telegram badge */
+.hd2{color:#2b1d08;font-size:16px;font-weight:600;letter-spacing:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.hd2::before{content:"";display:inline-block;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a000 60%,#9a6400);box-shadow:0 2px 6px rgba(150,95,0,.4);flex:none}
+/* progress bar */
+.pbar{width:min(74vw,330px);height:14px;margin-top:52px;border-radius:14px;background:#fffdf5;border:2px solid #fff;box-shadow:inset 0 2px 5px rgba(120,80,0,.2),0 0 0 1px #ecd9a0}
+.pbar i{border-radius:14px;background:linear-gradient(180deg,#fff3a0,#f8c400 45%,#d68e00);box-shadow:0 0 12px rgba(255,190,0,.7)}
+.pmsg{margin-top:18px;color:#2b1d08;font-size:18px;font-weight:600}
+.pmsg b{margin-left:10px;color:#c77a00;font-size:20px;font-weight:800}
+/* hello / welcome / account-age screens */
+.hello{color:#c98a00;text-shadow:0 2px 0 #fff,0 0 30px rgba(255,200,0,.45)}
+.is .wt,.is .ag1{color:#2b1d08}
+.is .ws,.is .ag3{color:#6b5530}
+.is .ws b{color:#c77a00}
+.is .ag2 b{color:#e08a00}
+.is .ag2 span{color:#6b5530}
+.chip{background:#fffdf5;border:1.5px solid #e2b449;color:#2b1d08;box-shadow:0 10px 24px rgba(160,110,0,.25)}
+.chip i{background:radial-gradient(circle,#fff8d6,#f5c542 60%,#9a6610)}
+.unl{background:#fffdf5;border:1.5px solid #e2b449;color:#2b1d08;box-shadow:0 14px 30px rgba(160,110,0,.22)}
+.unl i{color:#c77a00}.unl b{color:#2b1d08}.unl small{color:#6b5530}
+</style>
+<style id="stylish-pro">
+/* ===== STYLISH PRO (reference style: golden light background, gold tab headers, pill navigation, icon tiles) ===== */
+body{background:radial-gradient(700px 420px at 50% 8%,rgba(255,236,150,.55),transparent 65%),radial-gradient(900px 600px at 100% 100%,rgba(230,160,30,.45),transparent 60%),linear-gradient(170deg,#6a4206 0%,#3a2404 38%,#1d1203 75%,#2a1804 100%)}
+/* golden light ribbons across the background */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(115deg,transparent 38%,rgba(255,220,110,.28) 47%,rgba(255,250,200,.35) 50%,rgba(255,220,110,.28) 53%,transparent 62%),linear-gradient(65deg,transparent 60%,rgba(255,200,70,.18) 70%,transparent 80%)}
+/* section headers: gold tab label on each card */
+.gl>.cap:first-child{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;margin-bottom:10px;border-radius:12px 12px 12px 3px;background:linear-gradient(180deg,#fff4bf,#f2c24a 55%,#c8901a);color:#2a1800;font-size:12.5px;font-weight:800;box-shadow:0 3px 0 #8a5a0c,0 6px 12px rgba(0,0,0,.25),inset 0 1px 0 #fff}
+/* icon tiles: metallic gold with a fine bright rim */
+.ic{border:1.5px solid #fff3b0}
+.ic i{color:#2a1800}
+/* bottom navigation: light pill, outline icons, gold active circle */
+.dock div{background:linear-gradient(180deg,#fffdf7,#f3e7c6);border:2px solid #f0c24d;border-radius:30px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 0 22px rgba(255,200,60,.5),inset 0 2px 0 #fff}
+.dk{color:#4a3510;font-weight:700}
+.dk i{width:40px;height:40px;border-radius:50%;background:transparent;color:#4a3510}
+.dk.on{color:#c2410c}
+.dk.on i{color:#2a1800;background:radial-gradient(circle at 35% 30%,#fff4bf,#f5c542 55%,#b8860b);box-shadow:0 4px 0 #7a4f08,0 8px 14px rgba(245,197,66,.5)}
+/* secondary (dark) button, like "Change wallet address" */
+.two .gb.off{background:linear-gradient(180deg,#2a2016,#0c0804);color:#ffe9a0;border:1.5px solid #e0b24a;box-shadow:0 5px 0 #000,0 10px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,220,140,.25);text-shadow:none}
+/* table headers on pearl */
+.th{background:linear-gradient(180deg,#fff8e6,#f3e4bd);border-radius:10px}
+/* links / channel rows */
+.ch{border-radius:18px;box-shadow:0 4px 0 #d9b25a,0 8px 14px rgba(0,0,0,.25)}
+.ch i:last-child{color:#b8860b!important}
+</style>
 </head>
 <body>
 <div class="wb a"></div><div class="wb b"></div><div class="wb c"></div>
@@ -311,7 +468,7 @@ const GOLD_SVG="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><d
 const CFG={
   API:'https://gold-coin-1-o3z6.onrender.com',     // ⚠️ apna Gold server URL
   BOT:'GoldCoinsAirdropTg_Bot',
-  LOGO:'data:image/svg+xml;utf8,'+encodeURIComponent(GOLD_SVG),
+  LOGO:'https://i.ibb.co/JwpTWH7f/ec48ade1ca8977fc8823a989880f07c7.jpg',   // $GOLD coin logo (sab jagah yahi lagta hai)
   AD_LINK:'https://uplcm.com/4/12484618',          // Monetag Direct Link
   CH:[['Official Updates Channel','https://t.me/updatechanneluta','fa-bullhorn'],['YouTube channel','https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID','fa-youtube'],['Payments Channel','https://t.me/paymentssb','fa-bullhorn']],
   TASKS:[['tg2','tg','Join Telegram Channel','https://t.me/cryptotech16'],['yt1','yt','YouTube 1','https://youtube.com/@noor-e-eman-j4x?si=rlC5wBmTxiLhOliP'],['yt2','yt','YouTube 2','https://youtube.com/@freecryptoearn6?si=zi_I4O5Fx7BjbMGy']],
@@ -468,7 +625,7 @@ const adSave=()=>{try{AD?localStorage.setItem(AK,JSON.stringify(AD)):localStorag
 function adLeft(){return Math.max(0,Math.ceil((CFG.AD_MS-(AD?AD.w||0:0))/1000))}
 function adBack(){if(!AD||AD.st!=='open'||!AD.away)return;
   const el=Date.now()-AD.away;if(el<1000){AD.away=0;return adSave()}   // link khulte waqt ki chhoti jhapak ignore
-  AD.w=(AD.w||0)+el;AD.away=0;if(AD.w>=CFG.AD_MS){AD.st='ready';toast('Ad watched. Reward is being added…');if(S)setTimeout(()=>ad(AD.i),0)}else{AD.st='retry';toast('Please watch the full 15 seconds. Tap Watch again.')}
+  AD.w=(AD.w||0)+el;AD.away=0;if(AD.w>=CFG.AD_MS){AD.st='ready';toast('Ad watched. Now tap Claim.')}else{AD.st='retry';toast('Please watch the full 15 seconds. Tap Watch again.')}
   adSave();renderAds()}
 function adAway(){if(AD&&AD.st==='open'&&!AD.away){AD.away=Date.now();adSave()}}
 document.addEventListener('visibilitychange',()=>document.hidden?adAway():adBack());
@@ -476,16 +633,17 @@ window.addEventListener('blur',adAway);window.addEventListener('focus',adBack);
 if(tg&&tg.onEvent){tg.onEvent('deactivated',adAway);tg.onEvent('activated',adBack)}
 // app band ho kar dobara khuli ho
 if(AD&&AD.st==='open'&&AD.away){adBack()}
-else if(AD&&AD.st==='open'){AD.st='retry';adSave()}
+else if(AD&&(AD.st==='open'||AD.st==='showing')){AD.st='retry';adSave()}
 
 function renderAds(){$('aw').textContent=fmt(aw());$('ae').innerHTML=fmt((S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:aw()*ar())+' '+U();
   let h='';
   for(let i=0;i<adShow;i++){let tx='Open',cl='gb sm',dis=false,hint='Tap Open, watch 15 seconds, come back and claim.';
     if(AD&&i!==AD.i){tx='Locked';cl+=' off';dis=true;hint='Finish and claim the current ad first.'}
     else if(AD&&adClaiming){tx='Claiming…';cl+=' off';dis=true}
-    else if(AD&&AD.st==='open'){tx='Watching';cl+=' off';dis=true;hint='Stay on the ad for 15 seconds, then come back.'}
-    else if(AD&&AD.st==='ready'){tx='Claim';cl+=' sun';hint='Full 15 seconds watched. Adding your reward…'}
-    else if(AD&&AD.st==='retry'){tx='Watch again';cl+=' mint';hint='You came back too early. Watch the full 15 seconds again.'}
+    else if(AD&&AD.st==='open'){tx='Open';cl+=' mint';hint='Tap Open, watch 15 seconds, come back and claim.'}
+    else if(AD&&AD.st==='showing'){tx='Open';cl+=' off';dis=true}
+    else if(AD&&AD.st==='ready'){tx='Claim';cl+=' sun';hint='Full 15 seconds watched. Tap Claim for your reward.'}
+    else if(AD&&AD.st==='retry'){tx='Try again';cl+=' mint';hint='You came back before 15 seconds. Tap Try again.'}
     else if(adBusy){tx='Loading…';cl+=' off';dis=true}
     h+='<div class="gl row" style="padding:12px"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="rm"><b>Ad #'+(aw()+i+1)+'</b><span class="rw">+'+fmt(ar())+' '+U()+'</span><small>'+hint+'</small></div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="ad('+i+')">'+tx+'</button></div>'}
   $('ads').innerHTML=h}
@@ -504,8 +662,18 @@ async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||adC
     AD=null;adSave();setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' '+U()+' claimed!',true)}
   adBusy=true;renderAds();
   try{const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
-    AD={tok:s.token,i:i,w:0,st:'open',away:0};adSave();open_(CFG.AD_LINK)
+    AD={tok:s.token,i:i,w:0,st:'showing',away:0};adSave();showRewardAd()
   }finally{adBusy=false;renderAds()}}
+// Video ad: SDK ka promise resolve = user ne ad poora dekha -> Claim. Reject/band = Try again.
+async function showRewardAd(){
+  try{
+    try{await window.show_12485649()}catch(e1){await window.show_12485649('pop')}
+    if(AD&&AD.st==='showing'){AD.st='ready';adSave();toast('Ad watched. Now tap Claim.')}
+  }catch(e){
+    if(AD&&AD.st==='showing'){AD.st='retry';adSave();toast('Ad not completed. Tap Try again.')}
+  }
+  renderAds();
+}
 function openAds(){go('tasks');seg('a');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('d-ads').classList.add('on')}
 function seg(k){$('pt').style.display=k==='t'?'':'none';$('pa').style.display=k==='a'?'':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a')}
 
@@ -619,9 +787,11 @@ function endIntro(){$('intro').classList.add('out');setTimeout(()=>{$('intro').s
   if(r.banned)return lockApp('Account banned','Your account is banned.');
   if(!r.ok)return ldFail(r.error||'Server error');
   await ldFinish();
-  $('app').style.display='flex';setState(r.data);go('home');if(AD&&AD.st==='ready')ad(AD.i);          // verified nahi ho to verify screen khulti hai
+  $('app').style.display='flex';setState(r.data);go('home');          // verified nahi ho to verify screen khulti hai
   if(full){fillAge();scene('in2');await waitUnlock();scene('in3');await waitNext();try{localStorage.setItem('gd_intro','1')}catch(e){}}
   endIntro();
+  // Auto ads (in-app interstitial): 6 minute mein max 2, 30 second ke gap ke saath, 5 second baad pehla
+  try{window.show_12485649({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}})}catch(e){}
 })();
 </script>
 </body>
