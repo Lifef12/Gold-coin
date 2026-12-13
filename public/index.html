@@ -352,6 +352,141 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .ch{border-radius:18px;box-shadow:0 4px 0 #d9b25a,0 8px 14px rgba(0,0,0,.25)}
 .ch i:last-child{color:#b8860b!important}
 </style>
+<style id="luxury-final">
+/* ===== LUXURY FINAL: metallic gold background, ivory 3D cards, individual buttons, inset inputs ===== */
+:root{--gold-1:#fff6c4;--gold-2:#f7cd4f;--gold-3:#d9a02a;--gold-4:#9c6510;--bronze:#4a2e0a;--ivory:#fffcf2;--cream:#f5ebcf;--ink:#2a1a06}
+body{background:
+  radial-gradient(640px 360px at 50% -6%,rgba(255,240,170,.75),transparent 62%),
+  radial-gradient(520px 420px at 0% 42%,rgba(255,200,80,.30),transparent 60%),
+  radial-gradient(560px 460px at 100% 78%,rgba(255,190,60,.28),transparent 60%),
+  linear-gradient(176deg,#8a5a14 0%,#5c3a0c 26%,#3a2308 58%,#2a1805 80%,#6b4510 100%)}
+body::before{background:
+  linear-gradient(112deg,transparent 30%,rgba(255,226,130,.30) 44%,rgba(255,252,220,.42) 50%,rgba(255,226,130,.30) 56%,transparent 70%),
+  linear-gradient(68deg,transparent 56%,rgba(255,210,90,.20) 66%,transparent 78%)}
+
+/* ----- main containers: glossy ivory 3D card, thick metallic border ----- */
+.gl{
+  border:3px solid #d8a22e;border-radius:26px;
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,0) 42%),linear-gradient(165deg,var(--ivory),var(--cream));
+  box-shadow:0 0 0 1px #fff2b8,0 0 0 4px rgba(214,160,40,.25),0 18px 34px rgba(0,0,0,.45),0 0 30px rgba(255,200,80,.35),inset 0 2px 0 #fff,inset 0 -12px 22px rgba(190,140,40,.18);
+}
+/* section tab: cream-white raised label */
+.gl>.cap:first-child{
+  background:linear-gradient(180deg,#ffffff 0%,#fbf3d6 60%,#f1e0a8 100%);color:var(--ink);
+  border:2px solid #d8a22e;border-radius:14px 14px 14px 4px;
+  box-shadow:0 4px 0 #a8731a,0 8px 14px rgba(0,0,0,.28),inset 0 1px 0 #fff;
+  text-transform:none;letter-spacing:0;font-size:13px;font-weight:800;
+}
+
+/* ----- PRIMARY: bright metallic gold, glossy, raised ----- */
+.gb{
+  border:1.5px solid #fff1a6;
+  background:linear-gradient(180deg,#fff9cf 0%,#ffd84d 30%,#f3b424 62%,#c98612 100%);
+  color:#2a1800;text-shadow:0 1px 0 rgba(255,255,220,.8);
+  box-shadow:0 7px 0 #7a4a08,0 14px 22px rgba(0,0,0,.45),0 0 22px rgba(255,200,70,.45),inset 0 2px 0 rgba(255,255,255,.85),inset 0 -3px 6px rgba(150,90,0,.25);
+}
+.gb:active,.gb.sm:active{transform:translateY(6px);box-shadow:0 1px 0 #7a4a08,0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)}
+/* SECONDARY: pearl / champagne with thin gold border, soft 3D */
+.gb.mint{
+  border:1.5px solid #d8a22e;color:#3a2606;text-shadow:0 1px 0 #fff;
+  background:linear-gradient(180deg,#ffffff 0%,#faf0d2 55%,#eedb9e 100%);
+  box-shadow:0 6px 0 #b8862a,0 10px 16px rgba(0,0,0,.3),inset 0 2px 0 #fff;
+}
+.gb.mint:active{box-shadow:0 1px 0 #b8862a,0 3px 6px rgba(0,0,0,.3)}
+/* ACTIVE / CLAIM: rich gold with glowing edge */
+.gb.sun{
+  border:1.5px solid #fff3a0;
+  background:linear-gradient(180deg,#fffbd8 0%,#ffdd55 28%,#f5b72a 60%,#d18a10 100%);
+  box-shadow:0 7px 0 #8a5808,0 14px 24px rgba(0,0,0,.42),0 0 28px rgba(255,220,90,.7),inset 0 2px 0 #fff;
+}
+/* DISABLED */
+.gb.off{border:1px solid #6d5630;background:linear-gradient(180deg,#5d4a28,#3a2d16);color:#b49a66;box-shadow:0 4px 0 #1f160a,inset 0 2px 0 rgba(255,220,140,.12)}
+/* BLACK + METALLIC GOLD action (withdraw / change wallet address) */
+#wbtn,.two .gb.off{
+  background:linear-gradient(180deg,#3a2c1c 0%,#140c05 52%,#0a0603 100%)!important;
+  color:#ffe9a0!important;border:1.5px solid #e0b24a!important;text-shadow:0 1px 0 #000!important;
+  box-shadow:0 6px 0 #000,0 12px 20px rgba(0,0,0,.45),0 0 18px rgba(255,200,80,.35),inset 0 1px 0 rgba(255,225,150,.35)!important;
+}
+#wbtn:active{transform:translateY(6px);box-shadow:0 1px 0 #000,0 3px 6px rgba(0,0,0,.4)!important}
+
+/* ----- INPUT FIELDS: cream inset with metallic outline (NOT buttons) ----- */
+.fld{
+  background:linear-gradient(180deg,#e9dcb4 0%,#fffdf6 18%,#fffdf6 100%);
+  border:2px solid #c99420;border-radius:16px;
+  box-shadow:inset 0 3px 6px rgba(120,80,0,.22),inset 0 -1px 0 #fff,0 1px 0 #fff2b8;
+}
+.fld:focus-within{border-color:#ffd65a;box-shadow:inset 0 3px 6px rgba(120,80,0,.22),0 0 0 4px rgba(255,205,80,.35)}
+.fld>i{color:#c9920f;text-shadow:0 1px 0 #fff}
+.fld input{color:#2a1a06;font-weight:700}
+.fld input::placeholder{color:#9a7f48;font-weight:600}
+/* MAX / copy controls: small metallic gold chips */
+.fld .mx{
+  background:linear-gradient(180deg,#fff7cf,#f2bc2e 60%,#c98612);color:#2a1800;border:1px solid #fff0a0;
+  box-shadow:0 3px 0 #8a5808,0 5px 8px rgba(0,0,0,.25),inset 0 1px 0 #fff;border-radius:11px;
+}
+.fld .mx:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5808}
+.fld .mx i{color:#2a1800}
+
+/* ----- WALLET PLATE (balance / selected coin box) ----- */
+.wdbig{
+  background:linear-gradient(160deg,#4a3212 0%,#21150a 55%,#2e1d0c 100%);
+  border:2px solid #e0b24a;border-radius:22px;
+  box-shadow:inset 0 2px 0 rgba(255,225,150,.25),inset 0 -6px 14px rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.4),0 0 22px rgba(255,200,80,.3);
+}
+.wdbig .wn{color:#fff1c2;text-shadow:0 2px 8px rgba(255,190,60,.35)}
+.wdbig .wn small{color:#e8c86a}
+.wdbig .cap{color:#e8c86a}
+
+/* ----- COIN SELECTORS: individual glossy coin-style buttons ----- */
+.cc button{
+  border-radius:20px;border:1.5px solid #d8a22e;
+  background:radial-gradient(circle at 50% 22%,#ffffff 0,#fbf1cf 45%,#ecd38a 100%);
+  color:#4a3210;box-shadow:0 5px 0 #a8731a,0 9px 14px rgba(0,0,0,.28),inset 0 2px 0 #fff;
+}
+.cc button.on{
+  background:radial-gradient(circle at 50% 22%,#fffbe0 0,#ffe27a 50%,#e5a51f 100%);
+  color:#2a1800;border-color:#fff1a6;
+  box-shadow:0 0 0 2px #ffd65a,0 0 18px rgba(255,215,90,.8),0 5px 0 #8a5808,inset 0 2px 0 #fff;
+}
+
+/* ----- STAT TILES (referrals / balance) ----- */
+.st div{background:linear-gradient(180deg,#ffffff,#f3e4b8);border:1.5px solid #e2b449;border-radius:18px;box-shadow:0 4px 0 #b8862a,inset 0 2px 0 #fff}
+.st b{color:#7a4f08}
+
+/* ----- ICON TILES (metallic gold, dark icon, individual per feature) ----- */
+.ic{background:linear-gradient(180deg,#fff8d0,#f5c03a 50%,#b07a10)!important;border:2px solid #fff3b0!important;box-shadow:0 5px 0 #7a4a08,0 8px 12px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.8)!important}
+.ic i{color:#2a1800!important}
+.ic.ad i,.ic.yt i{color:#2a1800!important}
+
+/* ----- NAVIGATION: floating white pill, golden ring, golden active circle ----- */
+.dock div{
+  background:linear-gradient(180deg,#ffffff 0%,#fbf1d2 100%);
+  border:2.5px solid #d8a22e;border-radius:32px;
+  box-shadow:0 18px 36px rgba(0,0,0,.5),0 0 28px rgba(255,205,80,.55),inset 0 2px 0 #fff,inset 0 -4px 8px rgba(200,150,40,.18);
+}
+.dk{color:#3a2606;font-weight:700}
+.dk i{color:#3a2606;background:transparent}
+.dk.on{color:#c2410c;font-weight:800}
+.dk.on i{color:#2a1800;background:radial-gradient(circle at 35% 28%,#fffbe0 0,#ffd84d 45%,#c98612 100%);box-shadow:0 5px 0 #7a4a08,0 10px 18px rgba(245,190,50,.6),inset 0 2px 0 #fff}
+
+/* ----- BADGES / STATUS ----- */
+.pill{background:linear-gradient(180deg,#fffbe0,#f8dc7c);color:#6b4308;border:1px solid #e0b24a;box-shadow:0 2px 0 #b8862a}
+.rw,.tag{box-shadow:0 2px 0 #b8d9c6}
+.tag.x{background:linear-gradient(180deg,#ffe6e6,#ffcccc);color:#b3261e;border:1px solid #f0a0a0}
+
+/* ----- LINKS / CHANNEL ROWS ----- */
+.ch{background:linear-gradient(180deg,#ffffff,#f7ecc9);border:2px solid #d8a22e;border-radius:20px;box-shadow:0 5px 0 #b8862a,0 10px 16px rgba(0,0,0,.3)}
+.ch .ic{width:40px;height:40px}
+
+/* ----- TEXT on the dark background ----- */
+h2.t{color:#fff3c4;text-shadow:0 2px 16px rgba(255,200,80,.6),0 1px 0 #7a4a08}
+.brand{color:#fff3c4;text-shadow:0 2px 14px rgba(255,200,80,.55)}
+#app .mu{color:#f3e2b0}#app .mu b{color:#fff3c4}
+#app .cap{color:#f3e2b0}
+
+@media (max-width:380px){.gl{border-width:2px;border-radius:22px}.dock div{border-radius:28px}}
+@media (prefers-reduced-motion:reduce){.gb,.gb.sun,.cc button{transition:none}}
+</style>
 </head>
 <body>
 <div class="wb a"></div><div class="wb b"></div><div class="wb c"></div>
