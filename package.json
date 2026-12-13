@@ -1,0 +1,11 @@
+{
+  "name": "gold-coin",
+  "version": "1.0.0",
+  "main": "service.js",
+  "scripts": { "start": "node service.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.13.0"
+  }
+}
