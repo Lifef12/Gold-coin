@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gold Coin</title>
+<link rel="preconnect" href="https://YOUR-GOLD-SERVER.onrender.com">
+<script>fetch('https://YOUR-GOLD-SERVER.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="//libtl.com/sdk.js" data-zone="12422604" data-sdk="show_12422604"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Dancing+Script:wght@600&display=swap">
+<style>
+:root{--deep:#1259c4;--sky:#43b6ff;--ink:#12304f;--mu:#5d7a96;--ok:#12a574;--bad:#e0405f;--gold:#ffb21c;--glass:linear-gradient(160deg,rgba(255,255,255,.93),rgba(224,238,251,.74))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Sora',system-ui,sans-serif;color:var(--ink);min-height:100dvh;font-size:14px;display:flex;justify-content:center;overflow-x:hidden;font-variant-numeric:tabular-nums;
+background:radial-gradient(800px 520px at 12% -8%,#fff,transparent 60%),radial-gradient(640px 560px at 100% 42%,#c9e3f9,transparent 62%),linear-gradient(180deg,#eaf3fa,#d2e5f5)}
+button,input{font-family:inherit;color:inherit}
+input{outline:0}
+/* water decor */
+.wb{position:fixed;z-index:0;pointer-events:none;border-radius:62% 38% 55% 45%/48% 58% 42% 52%;opacity:.92;animation:bob 7s ease-in-out infinite;
+background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.95) 0 7%,transparent 8%),radial-gradient(circle at 42% 36%,#92d4ff,#2f86e6 60%,#1856b4);
+box-shadow:inset -10px -14px 26px rgba(10,60,150,.45),inset 8px 10px 20px rgba(255,255,255,.7),0 18px 30px rgba(20,90,180,.25)}
+.wb.a{width:150px;height:172px;left:-64px;top:50%}
+.wb.b{width:112px;height:132px;right:-52px;top:16%;animation-delay:-3s;scale:-1 1}
+.bub{position:fixed;z-index:0;pointer-events:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.75),rgba(160,210,250,.12));animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -14px}}
+/* glass + buttons */
+.gl{position:relative;z-index:1;background:var(--glass);border:1.5px solid rgba(255,255,255,.96);border-radius:26px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+box-shadow:0 18px 40px -14px rgba(25,90,170,.38),inset 0 2px 0 #fff,inset 0 -10px 20px rgba(120,180,230,.2)}
+.gb{position:relative;overflow:hidden;border:0;cursor:pointer;width:100%;padding:14px 16px;border-radius:17px;font-weight:700;font-size:15px;color:#fff;touch-action:manipulation;
+display:inline-flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 1px 2px rgba(0,40,110,.5);
+background:linear-gradient(180deg,#63c6ff 0%,#2183ee 48%,#1259c4 100%);
+box-shadow:0 6px 0 #0b3f93,0 14px 22px rgba(18,89,196,.38),inset 0 2px 0 rgba(255,255,255,.7);transition:transform .08s,box-shadow .08s}
+.gb::before{content:"";position:absolute;left:7%;right:7%;top:3px;height:44%;border-radius:13px 13px 44px 44px;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0));pointer-events:none}
+.gb:active{transform:translateY(5px);box-shadow:0 1px 0 #0b3f93,0 4px 8px rgba(18,89,196,.35),inset 0 2px 0 rgba(255,255,255,.5)}
+.gb.sm{width:auto;min-width:92px;padding:10px 16px;font-size:13px;border-radius:14px;box-shadow:0 4px 0 #0b3f93,0 9px 14px rgba(18,89,196,.3),inset 0 2px 0 rgba(255,255,255,.7)}
+.gb.sm:active{transform:translateY(3px);box-shadow:0 1px 0 #0b3f93,inset 0 2px 0 rgba(255,255,255,.5)}
+.gb.mint{background:linear-gradient(180deg,#6df0c4,#17b887 50%,#0c8a69);box-shadow:0 6px 0 #076149,0 14px 22px rgba(12,138,105,.35),inset 0 2px 0 rgba(255,255,255,.7)}
+.gb.sun{background:linear-gradient(180deg,#ffe382,#ffb21c 52%,#e08600);color:#4a2b00;text-shadow:0 1px 0 rgba(255,255,255,.55);box-shadow:0 6px 0 #a35f00,0 14px 22px rgba(224,134,0,.35),inset 0 2px 0 rgba(255,255,255,.8)}
+.gb.off{background:linear-gradient(180deg,#e5eef7,#cfdeec);color:#8aa0b6;text-shadow:none;box-shadow:0 3px 0 #b3c6d9,inset 0 2px 0 #fff;cursor:not-allowed}
+.gb.off::before{display:none}
+/* fields */
+.fld{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#fff,#f1f7fd);border:1.5px solid #cfe0f1;border-radius:15px;padding:0 12px;margin:8px 0 12px;box-shadow:inset 0 2px 5px rgba(80,130,190,.12)}
+.fld:focus-within{border-color:#4ea6f5;box-shadow:0 0 0 4px rgba(67,182,255,.28),inset 0 2px 5px rgba(80,130,190,.1)}
+.fld>i{color:#2a7fe0;font-size:15px;width:18px;text-align:center}
+.fld input{flex:1;min-width:0;border:0;background:transparent;padding:14px 0;font-size:14px;font-weight:600;user-select:text}
+.fld input::placeholder{color:#8aa3bb;font-weight:500}
+.fld .mx{border:0;background:#e2f0ff;color:#1259c4;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer}
+.fld .tg{font-size:12px;font-weight:800;color:var(--mu)}
+/* layout */
+#app{position:relative;z-index:1;width:100%;max-width:520px;padding:14px 16px calc(112px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+.lg{width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.25em;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(20,80,160,.35);background:#fff}
+.brand .lg{width:42px;height:42px}
+.me{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;max-width:170px;font-size:12px;font-weight:700;line-height:1.2}
+.me i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#63c6ff,#1259c4);color:#fff;font-style:normal;font-weight:800;flex:none}
+.me small{display:block;color:var(--mu);font-size:10px;font-weight:600}
+.me b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab{display:none;flex-direction:column;gap:14px}.tab.on{display:flex;animation:rise .3s}
+@keyframes rise{from{opacity:0;translate:0 10px}}
+h2.t{font-size:26px;font-weight:800;letter-spacing:-.6px}
+.mu{color:var(--mu);font-size:12.5px;font-weight:500;line-height:1.5}.mu b{color:var(--ink)}
+.cap{font-size:12px;font-weight:700;color:var(--mu)}
+.bal{text-align:center}
+.bal .n{font-size:clamp(34px,10vw,48px);font-weight:800;letter-spacing:-1.5px;line-height:1.1;margin:6px 0;background:linear-gradient(180deg,#2a8cff,#0f4fb8);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
+.pill{display:inline-flex;gap:6px;align-items:center;padding:6px 14px;border-radius:99px;background:#e6f4ff;color:#0f6fd0;font-weight:700;font-size:12px;box-shadow:inset 0 2px 4px rgba(60,130,200,.18)}
+/* rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0}.row+.row{border-top:1px dashed #c6dcf0}
+.ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:21px;color:#fff;flex:none;background:linear-gradient(180deg,#63c6ff,#1259c4);box-shadow:0 4px 0 #0b3f93,inset 0 2px 0 rgba(255,255,255,.6)}
+.ic.yt{background:linear-gradient(180deg,#ff8aa0,#d9244d);box-shadow:0 4px 0 #8f1230,inset 0 2px 0 rgba(255,255,255,.6)}
+.ic.ad{background:linear-gradient(180deg,#a99bff,#5a43d6);box-shadow:0 4px 0 #35239a,inset 0 2px 0 rgba(255,255,255,.6)}
+.rm{flex:1;min-width:0}.rm b{display:block;font-size:14.5px}.rm small{display:block;color:var(--mu);font-size:11px;margin-top:3px;line-height:1.4;font-weight:500}
+.rw{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;color:var(--ok);background:#e2f8ef;border-radius:99px;padding:2px 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:20px}
+.seg button{border:0;background:transparent;border-radius:15px;padding:11px;font-weight:700;font-size:13.5px;color:var(--mu);cursor:pointer}
+.seg button.on{background:linear-gradient(180deg,#fff,#e6f3ff);color:#0f5fd0;box-shadow:0 3px 8px rgba(30,100,190,.25),inset 0 2px 0 #fff}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;padding:5px 0;color:var(--mu)}.kv b{color:var(--ink);text-align:right;word-break:break-all}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.st div{text-align:center;padding:10px 4px;border-radius:16px;background:#e4f0fb;box-shadow:inset 0 2px 5px rgba(60,120,190,.2)}.st b{display:block;font-size:22px;color:#0f5fd0}.st small{font-size:10.5px;font-weight:700;color:var(--mu)}
+.th,.tr{display:grid;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:9px 4px}.th{color:var(--mu);font-weight:700}.tr{border-top:1px solid #d3e4f4}
+.c4{grid-template-columns:1.3fr 1fr 1fr 1.2fr}.c4w{grid-template-columns:.9fr .8fr 1.5fr 1.1fr}
+.tag{border-radius:99px;padding:3px 6px;font-size:10px;font-weight:800;text-align:center;white-space:nowrap;background:#e2f8ef;color:var(--ok)}.tag.p{background:#fff1d1;color:#b97800}.tag.x{background:#ffe0e6;color:var(--bad)}
+.emp{text-align:center;color:var(--mu);padding:16px 0;font-weight:600}
+.recv{font-size:24px;font-weight:800;color:#0f5fd0;word-break:break-all;margin:4px 0 2px}
+/* coin icons + chips (swap / cash) */
+.cic{position:relative;overflow:hidden;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;flex:none;color:#fff;box-shadow:inset 0 -3px 6px rgba(0,0,0,.25),0 2px 4px rgba(10,60,150,.3)}
+.cic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.cc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}
+.cc button{border:0;cursor:pointer;border-radius:16px;padding:10px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--mu);background:linear-gradient(180deg,#fff,#e6f1fb);box-shadow:0 4px 0 #b3c6d9,inset 0 2px 0 #fff;transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+.cc button:active{transform:translateY(3px);box-shadow:0 1px 0 #b3c6d9,inset 0 2px 0 #fff}
+.cc button.on{color:#0f5fd0;background:linear-gradient(180deg,#fff,#d6ebff);box-shadow:0 0 0 2px #43b6ff,0 4px 0 #0b3f93,inset 0 2px 0 #fff}
+.as{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.as>div{display:flex;align-items:center;gap:10px;padding:10px;border-radius:18px;background:#e9f3fc;box-shadow:inset 0 2px 5px rgba(60,120,190,.2);min-width:0}
+.as b{display:block;font-size:14px;word-break:break-all;line-height:1.2}.as small{font-size:10.5px;color:var(--mu);font-weight:700}
+/* dock (6 buttons) */
+.dock{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.dock div{pointer-events:auto;width:100%;max-width:500px;display:grid;grid-template-columns:repeat(6,1fr);padding:8px 4px;border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(214,232,248,.9));border:1.5px solid #fff;backdrop-filter:blur(16px);box-shadow:0 16px 34px rgba(20,80,160,.35),inset 0 2px 0 #fff}
+.dk{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--mu);cursor:pointer;touch-action:manipulation}
+.dk i{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;font-size:16px;transition:.15s}
+.dk.on{color:#0f5fd0}.dk.on i{color:#fff;background:linear-gradient(180deg,#63c6ff,#1259c4);box-shadow:0 4px 0 #0b3f93,0 8px 14px rgba(18,89,196,.4),inset 0 2px 0 rgba(255,255,255,.65);translate:0 -6px}
+/* home dashboard */
+.qm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qm button{border:0;cursor:pointer;border-radius:18px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:var(--ink);background:linear-gradient(180deg,#fff,#e6f1fb);box-shadow:0 4px 0 #b3c6d9,inset 0 2px 0 #fff;touch-action:manipulation}
+.qm button:active{transform:translateY(3px);box-shadow:0 1px 0 #b3c6d9}
+.qm .ic{width:42px;height:42px;font-size:19px}
+.pg{height:8px;border-radius:8px;background:#d3e4f4;overflow:hidden;margin:4px 0 12px}
+.pg i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#6df0c4,#12a574);transition:width .4s}
+/* daily check-in */
+.ci{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 12px}
+.ci div{text-align:center;padding:8px 0;border-radius:12px;background:#e4f0fb;font-size:10px;font-weight:700;color:var(--mu)}
+.ci div b{display:block;font-size:12px;color:var(--ink)}
+.ci .dn{background:#e2f8ef;color:var(--ok)}
+.ci .cur{box-shadow:0 0 0 2px var(--gold)}
+/* overlays */
+#toast{position:fixed;z-index:100;top:12px;left:50%;translate:-50% -130px;width:92%;max-width:400px;padding:12px 16px;border-radius:16px;background:#12304f;color:#fff;font-weight:600;font-size:13.5px;transition:translate .3s;box-shadow:0 12px 28px rgba(10,40,90,.45)}
+#toast.show{translate:-50% 0}
+.ov{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto;background:linear-gradient(180deg,#eaf3fa,#d2e5f5)}
+.ov.show{display:flex}.ov .gl{width:100%;max-width:380px;text-align:center;padding:62px 18px 20px;margin-top:40px}
+#bk{z-index:99}
+.av{position:absolute;left:50%;top:-44px;translate:-50% 0;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#fff;background:radial-gradient(circle at 32% 24%,#c5ebff,#2f8cf0 58%,#1456b8);box-shadow:0 8px 0 #0b3f93,0 18px 28px rgba(18,89,196,.4),inset 0 4px 10px rgba(255,255,255,.7)}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #fff}
+.ov h3{font-size:24px;font-weight:800}
+.ch{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;margin:10px 0;border-radius:16px;background:linear-gradient(180deg,#fff,#f0f7fd);border:1.5px solid #d6e6f5;color:inherit;text-decoration:none;font-weight:700}
+.ch .ic{width:38px;height:38px;font-size:17px;border-radius:12px}.ch span{flex:1}
+.mo{background:rgba(18,48,79,.5)}.mo .gl{padding:22px 18px;margin-top:0}
+.mo dl{text-align:left;background:#eaf4fd;border-radius:14px;padding:12px;margin:12px 0}.mo dt{font-size:10.5px;color:var(--mu);font-weight:700;margin-top:8px}.mo dt:first-child{margin-top:0}.mo dd{font-weight:700;word-break:break-all}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ===== INTRO (splash -> hello -> account age) ===== */
+#intro{position:fixed;inset:0;z-index:95;background:#04070d;color:#fff;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+.is{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:0;pointer-events:none;transition:opacity .55s;
+background:radial-gradient(520px 420px at 50% 38%,rgba(40,120,220,.22),transparent 70%),radial-gradient(380px 300px at 50% 36%,rgba(255,190,60,.10),transparent 70%),#04070d}
+.is.on{opacity:1;pointer-events:auto}
+.orb2{width:150px;height:150px;border-radius:50%;padding:6px;background:linear-gradient(160deg,#5a6c8c,#1d2a42 55%,#3c5f95);box-shadow:0 0 0 2px rgba(120,170,255,.35),0 0 60px rgba(60,140,255,.45),0 0 120px rgba(255,190,60,.18);animation:pulse 3.2s ease-in-out infinite}
+.orb2 img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#0b1424}
+@keyframes pulse{50%{transform:scale(1.04);box-shadow:0 0 0 2px rgba(120,170,255,.5),0 0 80px rgba(60,140,255,.6),0 0 140px rgba(255,190,60,.25)}}
+.wm{margin-top:34px;font-weight:800;font-size:34px;letter-spacing:.18em;padding-left:.18em;background:linear-gradient(90deg,#38b6ff,#e8f4ff 55%,#8fd0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wl{display:block;width:70px;height:3px;border-radius:3px;margin:16px auto 14px;background:linear-gradient(90deg,transparent,#2f86e6,transparent)}
+.hd2{font-size:15px;letter-spacing:.2em;color:#7e8aa0;font-weight:500}
+.pbar{width:min(66vw,300px);height:6px;border-radius:6px;background:#1a2230;margin-top:78px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2bb3ff,#d9f0ff);transition:width .15s linear}
+.pmsg{margin-top:18px;font-size:16px;color:#8a95a8;font-weight:500}.pmsg b{color:#fff;margin-left:10px;font-weight:700}
+.nx{border:0;cursor:pointer;width:min(88vw,380px);padding:17px;border-radius:99px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(90deg,#1788ff,#35b9ff);box-shadow:0 10px 36px rgba(30,140,255,.45);margin-top:44px}
+.nx:active{transform:scale(.98)}
+#in2{touch-action:none;user-select:none;-webkit-user-select:none}
+.chip{position:absolute;top:44px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:10px;padding:10px 22px 10px 12px;border-radius:99px;background:#0e131c;border:1px solid #1f2735;font-weight:700;font-size:17px}
+.chip i{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#1788ff}
+.hello{font-family:'Dancing Script','Segoe Script',cursive;font-weight:600;font-size:clamp(110px,34vw,170px);line-height:1.1;color:#fff;text-shadow:0 0 28px rgba(120,190,255,.55),0 0 70px rgba(60,140,255,.35);padding:0 10px 14px}
+.is.on .hello{animation:wr 2.1s cubic-bezier(.45,.05,.3,1) both .25s}
+@keyframes wr{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -4% -10% 0)}}
+.wt{margin-top:28px;font-size:30px;font-weight:800}
+.ws{margin-top:10px;font-size:17px;color:#8a95a8;font-weight:600}.ws b{color:#2fb0ff}
+.unl{position:absolute;bottom:92px;left:50%;translate:-50% 0;width:min(78vw,300px);padding:16px 10px 18px;border-radius:40px;background:#111318;border:1px solid #232a36;animation:nudge 2s ease-in-out infinite}
+.unl i{display:block;color:#fff;font-size:15px;margin-bottom:6px}.unl b{display:block;font-size:17px}.unl small{display:block;margin-top:6px;font-size:15px;color:#7e8aa0}
+@keyframes nudge{50%{translate:-50% -8px}}
+.ag1{margin-top:38px;font-size:25px;font-weight:800}
+.ag2{margin-top:10px;display:flex;align-items:baseline;justify-content:center;gap:12px}.ag2 b{font-size:84px;line-height:1;font-weight:800;color:#f59e0b}.ag2 span{font-size:26px;color:#b8c2d4;font-weight:600}
+.ag3{margin-top:12px;font-size:16px;color:#8a95a8;line-height:1.6}
+@media(prefers-reduced-motion:reduce){.orb2,.unl{animation:none!important}}
+.wb.c{width:84px;height:98px;right:-38px;top:74%;animation-delay:-5s;scale:-1 1}
+
+/* ===== LIGHT WATER-GLASS INTRO (splash / hello / account age) ===== */
+#intro{background:#dbeaf7;color:var(--ink)}
+.is{background:radial-gradient(520px 420px at 50% 28%,#fff,transparent 70%),radial-gradient(520px 480px at 100% 92%,#bcdcf7,transparent 65%),linear-gradient(180deg,#eaf3fa,#cfe3f4)}
+.is::before,.is::after{content:"";position:absolute;pointer-events:none;border-radius:62% 38% 55% 45%/48% 58% 42% 52%;
+background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.95) 0 7%,transparent 8%),radial-gradient(circle at 42% 36%,#92d4ff,#2f86e6 60%,#1856b4);
+box-shadow:inset -10px -14px 26px rgba(10,60,150,.45),inset 8px 10px 20px rgba(255,255,255,.7),0 18px 30px rgba(20,90,180,.25);animation:bob 7s ease-in-out infinite}
+.is::before{width:130px;height:150px;left:-58px;top:60%}
+.is::after{width:96px;height:112px;right:-46px;top:12%;scale:-1 1;animation-delay:-3s}
+.orb2{background:radial-gradient(circle at 32% 24%,#fff,#bfe3ff 55%,#7fc0f5);box-shadow:0 0 0 2px #fff,0 9px 0 #0b3f93,0 22px 34px rgba(18,89,196,.4),inset 0 4px 10px rgba(255,255,255,.8);animation:bob 4s ease-in-out infinite}
+.orb2 img{background:#fff;border:3px solid #fff}
+.wm{background:linear-gradient(180deg,#2a8cff,#0f4fb8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wl{background:linear-gradient(90deg,transparent,#43b6ff,transparent)}
+.hd2{color:var(--mu)}
+.pbar{background:#c4d9ee;box-shadow:inset 0 2px 4px rgba(60,120,190,.3)}
+.pbar i{background:linear-gradient(90deg,#63c6ff,#1259c4);box-shadow:0 0 8px rgba(67,182,255,.8)}
+.pmsg{color:var(--mu)}.pmsg b{color:var(--ink)}
+.nx{background:linear-gradient(180deg,#63c6ff,#2183ee 48%,#1259c4);border-radius:20px;text-shadow:0 1px 2px rgba(0,40,110,.5);box-shadow:0 6px 0 #0b3f93,0 14px 22px rgba(18,89,196,.38),inset 0 2px 0 rgba(255,255,255,.7)}
+.nx:active{transform:translateY(5px);box-shadow:0 1px 0 #0b3f93}
+.chip{background:var(--glass);border:1.5px solid #fff;color:var(--ink);box-shadow:0 10px 24px rgba(25,90,170,.3),inset 0 2px 0 #fff}
+.hello{color:#1259c4;text-shadow:0 3px 0 #fff,0 0 30px rgba(67,182,255,.6)}
+.wt{color:var(--ink)}.ws{color:var(--mu)}.ws b{color:#1259c4}
+.unl{background:var(--glass);border:1.5px solid #fff;color:var(--ink);box-shadow:0 14px 30px rgba(25,90,170,.3),inset 0 2px 0 #fff}
+.unl i{color:#1259c4}.unl small{color:var(--mu)}
+.ag1{color:var(--ink)}.ag2 b{color:#e08600}.ag2 span{color:var(--mu)}.ag3{color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="wb a"></div><div class="wb b"></div><div class="wb c"></div>
+<i class="bub" style="width:30px;height:30px;left:8%;top:12%"></i><i class="bub" style="width:18px;height:18px;right:14%;top:40%;animation-delay:-2s"></i><i class="bub" style="width:24px;height:24px;left:62%;top:70%;animation-delay:-4s"></i>
+<i class="bub" style="width:40px;height:40px;left:78%;top:8%;animation-delay:-1s"></i><i class="bub" style="width:14px;height:14px;left:24%;top:30%;animation-delay:-3s"></i><i class="bub" style="width:34px;height:34px;left:4%;top:80%;animation-delay:-5s"></i><i class="bub" style="width:20px;height:20px;right:6%;top:88%;animation-delay:-2.5s"></i>
+<div id="toast"></div>
+
+<div id="intro">
+ <div class="is on" id="in1">
+  <div class="orb2"><img data-logo alt=""></div>
+  <div class="wm">GOLD COIN</div><i class="wl"></i><div class="hd2" data-bot></div>
+  <div class="pbar" id="pf-bar"><i id="pf-fill"></i></div>
+  <div class="pmsg" id="pf-line"><span id="pf-msg">Starting up</span><b id="pf-pct">0%</b></div>
+  <button class="nx" id="pf-retry" style="display:none;margin-top:30px" onclick="location.reload()">Try again</button>
+ </div>
+ <div class="is" id="in2">
+  <div class="chip"><i data-logo-i></i>Gold Coin</div>
+  <div class="hello">hello</div>
+  <div class="wt">Welcome to Gold Coin</div>
+  <div class="ws"><span id="hl-name">Welcome</span> &bull; <b data-bot></b></div>
+  <div class="unl"><i class="fa-solid fa-chevron-up"></i><b>Swipe up or tap to unlock</b><small>Swipe up or tap to unlock</small></div>
+ </div>
+ <div class="is" id="in3">
+  <div class="orb2" style="width:130px;height:130px"><img data-logo alt=""></div>
+  <div class="wm" style="font-size:30px;margin-top:26px">GOLD COIN</div><i class="wl"></i><div class="hd2" data-bot></div>
+  <div class="ag1">Your Telegram account age</div>
+  <div class="ag2"><b id="ag-n">0</b><span id="ag-u">years</span></div>
+  <div class="ag3" id="ag-s"></div>
+  <button class="nx" id="ag-next">Next</button>
+ </div>
+</div>
+
+<div id="bk" class="ov"><div class="gl"><div class="av"><i class="fa-solid fa-ban"></i></div><h3 id="bk-t">Access denied</h3><p class="mu" id="bk-m" style="margin-top:8px"></p></div></div>
+
+<div id="gate" class="ov"><div class="gl"><div class="av"><img data-logo alt=""></div>
+<h3>Join to continue</h3><p class="mu" style="margin:6px 0 10px">Join every channel, then tap Verify.</p>
+<div id="chs"></div><button class="gb mint" id="vbtn" style="margin-top:8px"><i class="fa-solid fa-circle-check"></i> Verify</button></div></div>
+
+<div id="mo" class="ov mo"><div class="gl"><h3 style="font-size:19px" id="m-h">Confirm</h3>
+<dl id="m-rows"></dl>
+<p class="mu" id="m-w" style="color:var(--bad);font-weight:700;margin-bottom:12px"></p>
+<div class="two"><button class="gb off" id="m-no">Cancel</button><button class="gb" id="m-ok">Confirm</button></div></div></div>
+
+<main id="app">
+<header class="hd"><div class="brand"><img class="lg" data-logo alt="">Gold Coin</div><div class="me gl" style="padding:6px 14px 6px 6px"><i id="av">U</i><div><small id="uid">ID</small><b id="un">Guest</b></div></div></header>
+
+<!-- HOME DASHBOARD -->
+<section class="tab on" id="t-home"><h2 class="t">Dashboard</h2>
+<div class="gl bal"><span class="cap">Total balance</span><div class="n" id="h-bal">0</div><div class="cap"><img class="lg" data-logo alt=""> $GOLD Coin</div><div style="margin-top:8px"><span class="pill" id="h-usd">≈ $0.00</span></div></div>
+<div class="qm">
+<button onclick="go('tasks')"><div class="ic"><i class="fa-solid fa-bolt"></i></div>Earn</button>
+<button onclick="openAds()"><div class="ic ad"><i class="fa-solid fa-circle-play"></i></div>Watch Ads</button>
+<button onclick="go('swap')"><div class="ic"><i class="fa-solid fa-right-left"></i></div>Swap</button>
+<button onclick="go('team')"><div class="ic" style="background:linear-gradient(180deg,#ff9ad0,#d62a8c);box-shadow:0 4px 0 #8c1259,inset 0 2px 0 rgba(255,255,255,.6)"><i class="fa-solid fa-user-group"></i></div>Team</button>
+<button onclick="go('cash')"><div class="ic" style="background:linear-gradient(180deg,#6df0c4,#0c8a69);box-shadow:0 4px 0 #076149,inset 0 2px 0 rgba(255,255,255,.6)"><i class="fa-solid fa-sack-dollar"></i></div>Cash out</button>
+<button onclick="copyL();go('team')"><div class="ic yt"><i class="fa-solid fa-link"></i></div>Invite</button>
+</div>
+<div class="gl"><span class="cap">Overview</span><div class="st"><div><b id="h-ref">0</b><small>Friends</small></div><div><b id="h-ads">0</b><small>Ads watched</small></div><div><b id="h-task" style="font-size:18px">0</b><small>Tasks done</small></div></div></div>
+<div class="gl"><span class="cap">Daily check-in</span>
+<p class="mu" style="margin:6px 0 10px">Check in every day and claim <b>100,000</b> $GOLD in 7 days.</p>
+<div class="ci" id="ci-days"></div>
+<button class="gb sun" id="ci-btn" onclick="checkin()">Claim</button></div>
+</section>
+
+<!-- EARN -->
+<section class="tab" id="t-tasks"><h2 class="t">Earn</h2>
+<div class="gl bal"><span class="cap">Balance</span><div class="n" id="bal">0</div><div class="cap"><img class="lg" data-logo alt=""> $GOLD <span id="balu"></span></div></div>
+<div class="seg gl"><button class="on" id="sg1" onclick="seg('t')"><i class="fa-solid fa-list-check"></i> Tasks</button><button id="sg2" onclick="seg('a')"><i class="fa-solid fa-circle-play"></i> Watch ads</button></div>
+<div id="pt"><p class="mu" style="margin-bottom:10px">Finish social tasks and earn <b id="tr1">5M</b> each.</p><div class="gl" id="tasks" style="padding:4px 16px"></div></div>
+<div id="pa" style="display:none"><p class="mu" style="margin-bottom:10px">Open an ad, watch it for 15 seconds, then claim <b id="ar1">100,000</b>. No daily limit.</p>
+<div class="gl" style="margin-bottom:14px"><div class="kv"><span>Ads watched</span><b id="aw">0</b></div><div class="kv"><span>Earned from ads</span><b id="ae">0</b></div></div><div id="ads" style="display:flex;flex-direction:column;gap:12px"></div></div>
+</section>
+
+<!-- SWAP -->
+<section class="tab" id="t-swap"><h2 class="t">Swap</h2>
+<div class="gl"><div class="kv" style="padding-top:0"><span>From</span><b>Available: <span id="sw-av">0 $GOLD</span></b></div>
+<div class="fld"><i class="fa-solid fa-coins"></i><input id="sw-amt" type="number" inputmode="decimal" placeholder="Enter $GOLD amount" min="0" step="any" oninput="renderSwap()"><span class="tg">$GOLD</span><button class="mx" onclick="swMax()">MAX</button></div>
+<span class="cap">Receive</span><div class="cc" id="sw-coins"></div>
+<span class="cap">You will receive (estimated)</span><div class="recv" id="sw-recv">0</div><div class="cap" id="sw-usd" style="margin-bottom:14px">≈ $0.00</div>
+<button class="gb mint" id="sw-btn" onclick="doSwap()"><i class="fa-solid fa-right-left"></i> Swap</button>
+<p class="mu" style="margin-top:10px;font-size:11.5px">The final amount is calculated by the server at the live market rate when you confirm.</p></div>
+</section>
+
+<!-- TEAM -->
+<section class="tab" id="t-team"><h2 class="t">Your team</h2>
+<div class="gl"><div class="row" style="padding:0"><div class="ic" style="background:linear-gradient(180deg,#ff9ad0,#d62a8c);box-shadow:0 4px 0 #8c1259,inset 0 2px 0 rgba(255,255,255,.6)"><i class="fa-solid fa-user-group"></i></div><div class="rm"><small>Per friend</small><b style="font-size:24px" id="pf">6M $GOLD Coin</b></div></div></div>
+<p class="mu">Invite friends and earn <b id="pf2">6M</b> $GOLD Coin for each friend who joins with your link and verifies.</p>
+<div class="gl"><span class="cap">Your referral link</span><div class="fld"><i class="fa-solid fa-link"></i><input id="rl" readonly><button class="mx" onclick="copyL()"><i class="fa-solid fa-copy"></i></button></div>
+<button class="gb mint" onclick="shareL()"><i class="fa-solid fa-share-nodes"></i> Share link</button>
+<div class="st"><div><b id="s1">0</b><small>Total</small></div><div><b id="s2">0</b><small>Active</small></div><div><b id="s3">0</b><small>Inactive</small></div></div>
+<div class="kv"><span>Referral bonus earned</span><b id="sb">0</b></div></div>
+<div class="gl"><span class="cap">My team</span><div class="th c4"><span>User</span><span>Joined</span><span>Bonus</span><span>Status</span></div><div id="rlist"></div></div>
+</section>
+
+<!-- CASH -->
+<section class="tab" id="t-cash"><h2 class="t">Cash out</h2>
+<div class="gl"><span class="cap">My assets</span><div class="kv" style="padding:0 0 8px"><span></span><b id="pt-tot"></b></div><div class="as" id="assets"></div></div>
+<div class="gl"><span class="cap">Select coin</span><div class="cc" id="wd-coins"></div>
+<div class="kv"><span>Available</span><b><span id="wd-bal">0</span> <span id="wd-sym">USDT</span></b></div>
+<p class="mu" id="wnet" style="margin:6px 0 4px"></p>
+<div class="fld"><i class="fa-solid fa-coins"></i><input id="wa" type="number" inputmode="decimal" placeholder="Amount"><span class="tg" id="wd-tag">USDT</span><button class="mx" onclick="maxW()">MAX</button></div>
+<div class="fld"><i class="fa-solid fa-wallet"></i><input id="wd" placeholder="Wallet address (0x…)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div class="kv"><span>Verified friends</span><b id="wd-r">0 / 4</b></div><div class="kv" style="margin-bottom:8px"><span>Ads watched</span><b id="wd-a">0 / 4</b></div>
+<button class="gb sun" id="wbtn" onclick="withdraw()">Enter wallet address</button>
+<p class="mu" style="margin-top:10px;font-size:11.5px">Wrong address or network means your funds are lost forever. Requests are reviewed by admin.</p></div>
+<div class="gl"><span class="cap">Withdrawal history</span><div class="th c4w"><span>Date</span><span>Wallet</span><span>Amount</span><span>Status</span></div><div id="hist"><div class="emp">No withdrawals yet.</div></div></div>
+</section>
+</main>
+
+<nav class="dock"><div id="dock"></div></nav>
+
+<script>
+/* ===== CONFIG: yahan apni cheezein badlein ===== */
+const GOLD_SVG="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='32%' cy='26%' r='80%'><stop offset='0' stop-color='#fff8cf'/><stop offset='.45' stop-color='#ffd23f'/><stop offset='1' stop-color='#c98300'/></radialGradient></defs><circle cx='50' cy='50' r='48' fill='url(#g)' stroke='#a56700' stroke-width='3'/><circle cx='50' cy='50' r='38' fill='none' stroke='#a56700' stroke-opacity='.5' stroke-width='3'/><text x='50' y='68' font-size='54' font-weight='900' text-anchor='middle' fill='#7a4600' font-family='Arial,sans-serif'>G</text></svg>";
+const CFG={
+  API:'https://YOUR-GOLD-SERVER.onrender.com',     // ⚠️ apna Gold server URL
+  BOT:'GoldCoinsAirdropTg_Bot',
+  LOGO:'data:image/svg+xml;utf8,'+encodeURIComponent(GOLD_SVG),
+  AD:'show_12422604',                              // Monetag function (zone id ke hisaab se)
+  CH:[['Official Updates Channel','https://t.me/updatechanneluta','fa-bullhorn'],['YouTube channel','https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID','fa-youtube'],['Payments Channel','https://t.me/freeappsairdrops','fa-bullhorn']],
+  TASKS:[['tg2','tg','Join Telegram Channel','https://t.me/cryptotech16'],['yt1','yt','YouTube 1','https://youtube.com/@noor-e-eman-j4x?si=rlC5wBmTxiLhOliP'],['yt2','yt','YouTube 2','https://youtube.com/@freecryptoearn6?si=zi_I4O5Fx7BjbMGy']],
+  MINW:6e7,REFS:4,ADS:4,AD_MS:15000,
+  INTRO_ALWAYS:false   // true = hello + account-age screens har baar; false = sirf pehli baar
+};
+/* Coins: $GOLD ka internal balance key 'zex' hai (server contract). 1 $GOLD = 1 BabyDoge ki live USD price. */
+const COINS={
+  zex:{sym:'$GOLD',dp:2,bg:'linear-gradient(135deg,#f7b928,#ff8a00)',fg:'#2a1a00',t:'G',logo:CFG.LOGO},
+  usdt:{sym:'USDT',dp:6,bg:'#26a17b',fg:'#fff',t:'₮',net:'USDT • BEP-20 (BSC)'},
+  bnb:{sym:'BNB',dp:8,bg:'#f3ba2f',fg:'#1a1200',t:'◆',net:'BNB • BEP-20 (BSC)',logo:'https://assets.trustwalletapp.com/blockchains/smartchain/info/logo.png'},
+  shib:{sym:'SHIB',dp:2,bg:'#e4572e',fg:'#fff',t:'S',net:'SHIB • BEP-20 (BSC)',logo:'https://i.ibb.co/qYjHFfwj/545b7362a2937dc583c8a98c6165d349.jpg'},
+  babydoge:{sym:'BABYDOGE',dp:0,bg:'#c8860b',fg:'#fff',t:'B',net:'BabyDoge • BEP-20 (BSC)',logo:'https://i.ibb.co/RpCGh6rk/42dc2c7e01234bd74a170dd959a687b0.jpg'}
+};
+const WD=['usdt','bnb','shib','babydoge'],ALL=['zex','usdt','bnb','shib','babydoge'];
+const BD={task:3e6,ref:6e6,ad:1e5,minWithdraw:6e7};
+
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);
+const num=(n,dp)=>(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:dp,minimumFractionDigits:0});
+const fmt=n=>num(Math.floor(+n||0),0),fmtC=(n,c)=>num(n,COINS[c]?COINS[c].dp:2),sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e3?+(n/1e3).toFixed(2)+'K':fmt(n)};
+const floorDp=(n,d)=>{const f=Math.pow(10,d);return Math.floor((Number(n)||0)*f+1e-9)/f},ceilDp=(n,d)=>{const f=Math.pow(10,d);return Math.ceil((Number(n)||0)*f-1e-9)/f};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function usd(n){n=Number(n)||0;if(n===0)return '$0.00';if(n>=1)return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});if(n>=0.01)return '$'+n.toFixed(4);return '$'+n.toFixed(Math.min(14,-Math.floor(Math.log10(n))+3))}
+const U=()=>'<img class="lg" src="'+CFG.LOGO+'" alt=""> $GOLD';
+const cic=c=>'<span class="cic" style="background:'+COINS[c].bg+';color:'+COINS[c].fg+'">'+COINS[c].t+(COINS[c].logo?'<img referrerpolicy="no-referrer" src="'+COINS[c].logo+'" alt="" onerror="this.remove()">':'')+'</span>';
+document.querySelectorAll('[data-logo]').forEach(i=>i.src=CFG.LOGO);
+document.querySelectorAll('[data-logo-i]').forEach(i=>{i.style.background='center/cover url("'+CFG.LOGO+'")'});
+document.querySelectorAll('[data-bot]').forEach(i=>i.textContent='@'+CFG.BOT);
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
+const initData=(tg&&tg.initData)||'',DEMO=!initData,tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=(tu&&tu.id)||777777;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3000)}
+function open_(u){try{if(tg&&tg.openTelegramLink&&u.indexOf('https://t.me/')===0)return tg.openTelegramLink(u);if(tg&&tg.openLink)return tg.openLink(u)}catch(e){}window.open(u,'_blank')}
+
+/* ===== device id + fingerprint (1 device = 1 account, server check karta hai) ===== */
+function axHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return(4294967296*(2097151&h2)+(h1>>>0)).toString(16)}
+const did=(()=>{try{let v=localStorage.getItem('gd_did');if(!v){v=uid();localStorage.setItem('gd_did',v)}return v}catch(e){return uid()}})();
+const FP=(()=>{try{let cv='',gl='';
+  try{const c=document.createElement('canvas');c.width=220;c.height=50;const x=c.getContext('2d');x.textBaseline='top';x.font='14px Arial';x.fillStyle='#f60';x.fillRect(10,5,80,30);x.fillStyle='#069';x.fillText('GOLD device check \u2603 1.0',4,15);cv=c.toDataURL()}catch(e){}
+  try{const c=document.createElement('canvas');const g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){const d=g.getExtension('WEBGL_debug_renderer_info');gl=d?(g.getParameter(d.UNMASKED_VENDOR_WEBGL)+'|'+g.getParameter(d.UNMASKED_RENDERER_WEBGL)):String(g.getParameter(g.VERSION))}}catch(e){}
+  const n=navigator,s=screen;let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  return[axHash([s.width,s.height,s.colorDepth,devicePixelRatio||1,n.hardwareConcurrency||0,n.deviceMemory||0,n.platform||'',gl].join('|')),axHash([cv,tz,(n.languages&&n.languages.join(','))||n.language||'',n.maxTouchPoints||0,(tg&&tg.platform)||''].join('|'))]}catch(e){return[axHash(did),axHash(did+'2')]}})();
+
+/* ===== API ===== */
+let BLOCKED=false;
+function lockApp(t,m){BLOCKED=true;$('bk-t').textContent=t;$('bk-m').textContent=m;$('bk').classList.add('show');$('gate').classList.remove('show')}
+async function api(p,b,retry=0){
+  if(BLOCKED)return{ok:false,error:'Access blocked.'};
+  if(DEMO)return demo(p,b||{});     // bot ke bahar (browser/file) preview: demo server
+  for(let a=0;a<=retry;a++){
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+    try{
+      const r=await fetch(CFG.API+p,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':initData,'x-device-id':did,'x-device-fp':FP[0],'x-device-fp2':FP[1],'x-ts':String(Date.now()),'x-nonce':uid()},body:JSON.stringify(b||{}),signal:c.signal});
+      const txt=await r.text();let d;try{d=JSON.parse(txt)}catch(e){if(a<retry){await sleep(1500);continue}return{ok:false,error:'Server is starting, try again in a minute'}}
+      if((r.status>=500)&&a<retry){await sleep(1500);continue}
+      if(!r.ok&&!d.error)d.error='Server error ('+r.status+')';
+      if(d&&d.code==='MULTI_ACCOUNT'&&p!=='/api/me')lockApp('Multiple account detected','This device is already linked to another account.');
+      if(d&&d.banned&&p!=='/api/me')lockApp('Account banned','Your account is banned.');
+      if(d&&d.ok===false&&p!=='/api/verify'&&/join all channels|verify channels/i.test(d.error||'')){if(S)S.isVerified=false;gate(true)}
+      return d;
+    }catch(e){if(a<retry){await sleep(1500);continue}return{ok:false,error:e.name==='AbortError'?'Server is waking up, try again shortly':'Network error, try again'}}
+    finally{clearTimeout(t)}
+  }
+}
+
+/* ===== DEMO SERVER (sirf preview: jab app Telegram ke bahar khule) ===== */
+const DM=(()=>{try{return JSON.parse(localStorage.getItem('gd_demo'))}catch(e){return null}})()||{b:{zex:0,usdt:0,bnb:0,shib:0,babydoge:0},ver:false,joined:false,tasks:{},proof:null,ads:0,tok:0,refs:[1,2,3,4].map(i=>({id:1e8+i*7919,date:Date.now()-864e5*i,bonus:6e6})),wd:[]};
+DM.ci=DM.ci||{n:0,last:''};
+const dsave=()=>{try{localStorage.setItem('gd_demo',JSON.stringify(DM))}catch(e){}};
+const DP={usdt:1,bnb:600,shib:0.0000085,babydoge:2.3e-10};
+const dview=()=>({balances:Object.assign({},DM.b),prices:Object.assign({at:Date.now()},DP),serverTime:Date.now(),isVerified:DM.ver,rules:{minWithdraw:6e7,minRefs:4,minAds:4},rewardsBD:{task:3e6,ref:6e6,ad:1e5,join:1e5},ads:{reward:1e5,watched:DM.ads,earnedZex:DM.ads*1e5},tasks:DM.tasks,proof:DM.proof,referrals:DM.refs,withdrawals:DM.wd,checkin:{claimed:DM.ci.n,canClaim:DM.ci.last!==new Date().toDateString()}});
+async function demo(p,b){await sleep(200);
+  const ok=x=>(dsave(),Object.assign({ok:true,data:dview()},x)),bad=e=>({ok:false,error:e,data:dview()});
+  switch(p){
+    case'/api/me':return ok();
+    case'/api/verify':{let jb=false;if(!DM.joined){DM.b.zex+=1e5;DM.joined=true;jb=true}DM.ver=true;return ok({joinBonus:jb})}
+    case'/api/task':if(DM.tasks[b.taskId])return bad('Task already claimed');DM.tasks[b.taskId]=1;DM.b.zex+=3e6;return ok();
+    case'/api/yt/submit':DM.proof={task:b.taskId};return ok();
+    case'/api/yt/claim':DM.tasks[b.taskId]=1;DM.proof=null;DM.b.zex+=3e6;return ok();
+    case'/api/ad/start':DM.tok=Date.now();return ok({token:'demo'});
+    case'/api/ad/claim':if(Date.now()-DM.tok<CFG.AD_MS-500)return bad('Please watch the full ad.');DM.ads++;DM.b.zex+=1e5;return ok({reward:1e5,rewardZex:1e5});
+    case'/api/checkin':{if(DM.ci.last===new Date().toDateString())return bad('Already claimed today');
+      const r=[1e4,1e4,1e4,1e4,15e3,2e4,25e3][DM.ci.n%7];DM.ci.n=(DM.ci.n+1)%7;DM.ci.last=new Date().toDateString();DM.b.zex+=r;return ok({reward:r})}
+    case'/api/convert':{const c=b.coin,z=floorDp(b.zex,2);if(!DP[c])return bad('Invalid coin');if(!(z>0)||z>DM.b.zex+1e-9)return bad('Insufficient $GOLD balance');
+      const amt=floorDp(z*DP.babydoge/DP[c],COINS[c].dp);if(!(amt>0))return bad('Amount too small');DM.b.zex-=z;DM.b[c]+=amt;return ok({result:{zex:z,coin:c,amount:amt}})}
+    case'/api/withdraw':{const c=b.coin;if(!DP[c])return bad('Invalid coin');if(b.amount>DM.b[c]+1e-9)return bad('Insufficient balance');
+      DM.b[c]-=b.amount;DM.wd.unshift({coin:c,date:Date.now(),address:b.address,amount:b.amount,status:'PENDING'});return ok()}
+  }return bad('Not available in demo')}
+
+/* ===== STATE + LIVE PRICES ===== */
+let S=null,off=0,busy=false,adBusy=false,adTok=null,adTokAt=0,adIdx=-1,adLbl='',adFails=0;
+let PX={shib:0,babydoge:0,usdt:0,bnb:0,at:0};
+const validP=p=>!!p&&[p.shib,p.babydoge,p.usdt].every(v=>Number.isFinite(+v)&&+v>0);
+function setPrices(p){if(!validP(p))return;const at=Number(p.at)||Date.now();if(at<PX.at)return;PX={shib:+p.shib,babydoge:+p.babydoge,usdt:+p.usdt,bnb:+p.bnb>0?+p.bnb:0,at}}
+const pxOk=()=>validP(PX)&&Date.now()-PX.at<15*60*1000;
+const coinOk=c=>pxOk()&&(c==='zex'?PX.babydoge>0:PX[c]>0);
+const cpx=c=>c==='zex'?PX.babydoge:PX[c];
+const isMulti=()=>!!(S&&S.balances);
+function balances(){if(S&&S.balances){const b=S.balances;return{zex:+b.zex||0,usdt:+b.usdt||0,bnb:+b.bnb||0,shib:+b.shib||0,babydoge:+b.babydoge||0}}return{zex:S?+S.balance||0:0,usdt:0,bnb:0,shib:0,babydoge:0}}
+const rw=(k,d)=>{const r=S&&(S.rewardsBD||S.rewards);return(r&&+r[k])||d};
+const minRefs=()=>(S&&S.rules&&S.rules.minRefs!=null)?+S.rules.minRefs:CFG.REFS;
+const minAds=()=>(S&&S.rules&&+S.rules.minAds)||CFG.ADS;
+const refCount=()=>((S&&S.referrals)||[]).filter(r=>r&&r.id).length;
+function minWdFor(c){const m=S&&S.rules&&S.rules.minWithdraw;if(m&&typeof m==='object'&&+m[c])return+m[c];if(c==='babydoge')return(typeof m==='number'&&m)||BD.minWithdraw;if(!coinOk(c)||!(PX.babydoge>0))return 0;return ceilDp(BD.minWithdraw*PX.babydoge/PX[c],COINS[c].dp)}
+function setState(d){S=d;off=(d.serverTime||Date.now())-Date.now();
+  if(d.prices&&d.prices.at){const age=Math.max(0,(d.serverTime||Date.now())-d.prices.at);setPrices(Object.assign({},d.prices,{at:Date.now()-age}))}
+  renderAll();try{if(d.isVerified)localStorage.setItem('gd_cache_'+UID,JSON.stringify(d))}catch(e){}
+  if(d.isVerified===false)gate(true)}
+function renderAll(){if(!S)return;const b=balances();
+  $('bal').textContent=num(b.zex,2);$('balu').textContent=coinOk('zex')?'≈ '+usd(b.zex*cpx('zex')):'';
+  $('pf').innerHTML=sh(rw('ref',BD.ref))+' <span style="font-size:15px;color:var(--mu)">$GOLD Coin</span>';$('pf2').textContent=sh(rw('ref',BD.ref));
+  $('tr1').innerHTML=sh(rw('task',BD.task))+' '+U();$('ar1').innerHTML='+'+fmt(rw('ad',BD.ad))+' '+U();
+  renderTasks();renderTeam();renderAds();renderSwap();renderCash();renderHome();renderCheckin()}
+
+/* ===== home dashboard ===== */
+function renderHome(){if(!S)return;const b=balances(),l=(S.referrals||[]).filter(r=>r&&r.id);
+  $('h-bal').textContent=num(b.zex,2);$('h-usd').textContent=coinOk('zex')?'≈ '+usd(b.zex*cpx('zex')):'≈ —';
+  $('h-ref').textContent=l.length;$('h-ads').textContent=aw();$('h-task').textContent=Object.keys(S.tasks||{}).length+' / '+CFG.TASKS.length}
+
+/* ===== daily check-in (7 din, kul 100,000 $GOLD) ===== */
+const CI=[1e4,1e4,1e4,1e4,15e3,2e4,25e3];
+function renderCheckin(){if(!S)return;const c=S.checkin||{},n=Math.min(+c.claimed||0,7),can=c.canClaim!==false&&n<7;
+  $('ci-days').innerHTML=CI.map((v,i)=>'<div class="'+(i<n?'dn':i===n&&can?'cur':'')+'">D'+(i+1)+'<b>'+sh(v)+'</b></div>').join('');
+  const b=$('ci-btn');b.disabled=!can||!S.checkin;b.className='gb '+(can&&S.checkin?'sun':'off');
+  b.innerHTML=!S.checkin?'Server update required':can?'<i class="fa-solid fa-calendar-check"></i> Claim day '+(n+1)+' (+'+fmt(CI[n])+')':'Come back tomorrow'}
+async function checkin(){if(!S||!S.isVerified)return gate(true);if(busy)return;busy=true;const r=await api('/api/checkin',{});busy=false;
+  if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}setState(r.data);toast('+'+fmt(r.reward||0)+' $GOLD check-in claimed!')}
+
+/* ===== tasks ===== */
+const TS={};
+function renderTasks(){$('tasks').innerHTML=CFG.TASKS.map(([id,ty,name])=>{
+  const done=S.tasks&&S.tasks[id],pr=S.proof&&S.proof.task;let tx,cl='gb sm',dis=false;
+  if(done){tx='Claimed';cl+=' off';dis=true}
+  else if(ty==='tg'){tx=TS[id]==='C'?'Check':'Start';if(TS[id]!=='C')cl+=' mint'}
+  else if(pr===id){tx='Claim';cl+=' sun'}else if(pr){tx='Locked';cl+=' off';dis=true}
+  else if(TS[id]==='O')tx='Submit';else{tx='Open';cl+=' mint'}
+  return '<div class="row"><div class="ic '+(ty==='yt'?'yt':'')+'"><i class="fa-brands fa-'+(ty==='yt'?'youtube':'telegram')+'"></i></div><div class="rm"><b>'+name+'</b><span class="rw">+'+sh(rw('task',BD.task))+'</span>'+(ty==='yt'?'<small>Subscribe, submit, then claim.</small>':'')+'</div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="task(\''+id+'\')">'+tx+'</button></div>'}).join('')}
+async function task(id){if(!S||!S.isVerified)return gate(true);if(busy)return;const T=CFG.TASKS.find(x=>x[0]===id),ty=T[1],link=T[3];
+  if(ty==='tg'){if(TS[id]!=='C'){open_(link);TS[id]='C';return renderTasks()}
+    busy=true;const r=await api('/api/task',{taskId:id});busy=false;if(!r.ok){TS[id]=null;renderTasks();return toast(r.error||'Error')}setState(r.data);return toast('+'+sh(rw('task',BD.task))+' $GOLD claimed!')}
+  const pr=S.proof&&S.proof.task;if(pr&&pr!==id)return toast('Claim your pending reward first.');
+  if(pr===id){busy=true;const r=await api('/api/yt/claim',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);return toast('+'+sh(rw('task',BD.task))+' $GOLD claimed!')}
+  if(TS[id]!=='O'){open_(link);TS[id]='O';return renderTasks()}
+  busy=true;const r=await api('/api/yt/submit',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);toast('Submitted. Now tap Claim.')}
+
+/* ===== ads (Monetag, server postback ke saath) ===== */
+const aw=()=>(S&&S.ads&&+S.ads.watched)||0,ar=()=>(S&&S.ads&&+S.ads.reward)||BD.ad;
+function renderAds(){$('aw').textContent=fmt(aw());$('ae').innerHTML=fmt((S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:aw()*ar())+' '+U();
+  if(adTok&&Date.now()-adTokAt>9*60*1000&&!adBusy){adTok=null;adIdx=-1}
+  $('ads').innerHTML=[0,1,2,3,4,5].map(i=>{let tx='Open',cl='gb sm',dis=false,hint='Tap Open, wait 15 seconds, then claim.';
+    if(adBusy){if(i===adIdx){tx=adLbl;cl+=' off';dis=true;hint='Please wait…'}else{tx='Locked';cl+=' off';dis=true;hint='Finish the current ad first.'}}
+    else if(adTok){if(i===adIdx){tx='Claim';cl+=' sun';hint='Done. Tap Claim for your reward.'}else{tx='Locked';cl+=' off';dis=true;hint='Claim the finished ad first.'}}
+    return '<div class="gl row" style="padding:12px"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="rm"><b>Ad #'+(aw()+i+1)+'</b><span class="rw">+'+fmt(ar())+'</span><small>'+hint+'</small></div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="ad('+i+')">'+tx+'</button></div>'}).join('')}
+async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||(adTok&&i!==adIdx))return;adBusy=true;adIdx=i;
+  try{
+    if(adTok){adLbl='Claiming…';renderAds();let c=null;
+      for(let k=0;k<4;k++){c=await api('/api/ad/claim',{token:adTok});if(c.ok||!/not confirmed/i.test(c.error||''))break;adLbl='Confirming…';renderAds();await sleep(2000)}
+      if(!c.ok){const m=c.error||'Error';
+        if(/not confirmed/i.test(m)){adFails++;if(adFails>=2){adTok=null;adFails=0;toast('Ad was not confirmed. Please open a new ad.')}else toast('Ad not confirmed yet. Wait a few seconds and tap Claim again.')}
+        else{toast(m);if(/expired|invalid|full ad|too early|not completed/i.test(m))adTok=null}
+        return}
+      adTok=null;adFails=0;setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' $GOLD claimed!')}
+    adLbl='Loading…';renderAds();const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
+    const fn=window[CFG.AD];if(!DEMO&&typeof fn!=='function')return toast('Ad not available. Try again later.');
+    if(!DEMO)try{await Promise.race([fn({type:'preload',ymid:s.token}),sleep(8000)])}catch(e){}
+    const t0=Date.now();if(!DEMO){try{await fn({ymid:s.token})}catch(e){return toast('Ad was not completed. Try again.')}}
+    let left;while((left=Math.ceil((CFG.AD_MS+500-(Date.now()-t0))/1000))>0){adLbl='Wait '+left+'s';renderAds();await sleep(400)}
+    adTok=s.token;adTokAt=Date.now();adFails=0;toast('Ad watched. Now tap Claim.')
+  }finally{adBusy=false;if(!adTok)adIdx=-1;renderAds()}}
+function openAds(){go('tasks');seg('a');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('d-ads').classList.add('on')}
+function seg(k){$('pt').style.display=k==='t'?'':'none';$('pa').style.display=k==='a'?'':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a')}
+
+/* ===== swap (live price, CAT bot wala system) ===== */
+let swCoin='usdt',swBusy=false;
+function chips(id,fn){$(id).innerHTML=WD.map(c=>'<button data-c="'+c+'" onclick="'+fn+'(\''+c+'\')">'+cic(c)+COINS[c].sym+'</button>').join('')}
+function selSw(c){swCoin=c;renderSwap()}
+function swMax(){$('sw-amt').value=String(floorDp(balances().zex,2));renderSwap()}
+function renderSwap(){if(!S)return;
+  document.querySelectorAll('#sw-coins button').forEach(b=>b.classList.toggle('on',b.dataset.c===swCoin));
+  const ok=coinOk(swCoin)&&PX.babydoge>0,co=COINS[swCoin],bz=balances().zex,z=parseFloat($('sw-amt').value)||0;
+  $('sw-av').textContent=num(bz,2)+' $GOLD';
+  const est=ok&&z>0?z*PX.babydoge/PX[swCoin]:0;
+  $('sw-recv').textContent=num(est,Math.max(co.dp,swCoin==='babydoge'?0:2))+' '+co.sym;
+  $('sw-usd').textContent='≈ '+(ok?usd(z*PX.babydoge):'—');
+  const b=$('sw-btn');b.disabled=swBusy||!isMulti()||!ok||!(z>0)||z>bz+1e-9;
+  b.className='gb '+(b.disabled?'off':'mint');
+  b.innerHTML=swBusy?'Swapping…':!isMulti()?'Server update required':!ok?'Waiting for live price':z>bz+1e-9?'Insufficient $GOLD':'<i class="fa-solid fa-right-left"></i> Swap to '+co.sym}
+async function doSwap(){if(!S||!S.isVerified)return gate(true);if(!isMulti())return toast('Server update required for swap.');
+  const z=floorDp(parseFloat($('sw-amt').value)||0,2),c=swCoin;
+  if(!coinOk(c)||!(PX.babydoge>0))return toast('Live price unavailable. Please wait.');
+  if(!(z>0))return toast('Enter $GOLD amount');if(z>balances().zex+1e-9)return toast('Insufficient $GOLD balance');
+  const q={zex:PX.babydoge,coin:PX[c],at:PX.at},est=z*q.zex/q.coin;
+  if(!(await confirmBox({h:'Confirm swap',ok:'Swap',no:'Cancel',rows:[['You pay',fmtC(z,'zex')+' $GOLD'],['You receive (est.)',num(est,COINS[c].dp)+' '+COINS[c].sym]],warn:'Final amount is calculated by the server at the live price.'})))return;
+  swBusy=true;renderSwap();const r=await api('/api/convert',{coin:c,zex:z,quote:q});swBusy=false;
+  if(!r.ok){toast(r.error||'Swap failed');if(r.data)setState(r.data);else renderSwap();return}
+  setState(r.data);$('sw-amt').value='';renderSwap();toast('Swapped '+fmtC(z,'zex')+' $GOLD → '+num(r.result?r.result.amount:est,COINS[c].dp)+' '+COINS[c].sym)}
+
+/* ===== team ===== */
+const date=d=>{const x=new Date(d);return isNaN(x)?'-':x.toLocaleDateString()};
+const act=r=>r.active!==undefined?!!r.active:+(r.bonusZex!=null?r.bonusZex:r.bonus)>0;
+const bz=r=>+(r.bonusZex!=null?r.bonusZex:r.bonus)||0;
+function renderTeam(){const l=(S.referrals||[]).filter(r=>r&&r.id),a=l.filter(act).length;
+  $('s1').textContent=l.length;$('s2').textContent=a;$('s3').textContent=l.length-a;$('sb').innerHTML=fmt(l.reduce((t,r)=>t+bz(r),0))+' '+U();
+  $('rlist').innerHTML=l.length?l.map(r=>'<div class="tr c4"><span>'+String(r.id).replace(/\D/g,'')+'</span><span>'+date(r.date)+'</span><span style="color:var(--ok)">+'+fmt(bz(r))+'</span><span class="tag'+(act(r)?'':' x')+'">'+(act(r)?'Active':'Inactive')+'</span></div>').join(''):'<div class="emp">No friends yet. Share your link.</div>'}
+function copyL(){const i=$('rl');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){}toast('Link copied')}
+function shareL(){open_('https://t.me/share/url?url='+encodeURIComponent($('rl').value)+'&text='+encodeURIComponent('Earn free crypto every day with Gold Coin! 🪙'))}
+
+/* ===== cash (withdraw: USDT / BNB / SHIB / BabyDoge) ===== */
+let wdCoin='usdt';
+const isA=a=>/^0x[a-fA-F0-9]{40}$/.test(a||''),addr=()=>{const v=$('wd').value.trim();return!v?'':isA(v)?v:'BAD'};
+function selWd(c){wdCoin=c;$('wa').value='';renderCash()}
+function maxW(){if(S)$('wa').value=String(floorDp(balances()[wdCoin],COINS[wdCoin].dp))}
+function renderCash(){if(!S)return;const b=balances(),c=wdCoin,co=COINS[c],mn=minWdFor(c),wp=S.wdProgress;
+  $('assets').innerHTML=ALL.map(k=>'<div>'+cic(k)+'<div><b>'+fmtC(b[k],k)+'</b><small>'+COINS[k].sym+(coinOk(k)?' • '+usd(b[k]*cpx(k)):'')+'</small></div></div>').join('');
+  let tot=0;ALL.forEach(k=>{if(coinOk(k))tot+=b[k]*cpx(k)});$('pt-tot').textContent=pxOk()?'Total ≈ '+usd(tot):'';
+  document.querySelectorAll('#wd-coins button').forEach(x=>x.classList.toggle('on',x.dataset.c===c));
+  $('wd-bal').textContent=fmtC(b[c],c);$('wd-sym').textContent=co.sym;$('wd-tag').textContent=co.sym;
+  $('wnet').textContent='Network: '+co.net+' • Minimum '+(mn?fmtC(mn,c):'—')+' '+co.sym;$('wa').placeholder='Amount (min '+(mn?fmtC(mn,c):'—')+')';
+  $('wd-r').textContent=Math.min(wp?wp.refs:refCount(),minRefs())+' / '+minRefs();$('wd-a').textContent=Math.min(wp?wp.ads:aw(),minAds())+' / '+minAds();
+  const a=addr(),ok=a&&a!=='BAD';$('wbtn').className='gb '+(ok?'mint':'sun');$('wbtn').innerHTML=ok?'<i class="fa-solid fa-paper-plane"></i> Withdraw '+co.sym:'<i class="fa-solid fa-wallet"></i> Enter wallet address';
+  const h=S.withdrawals||[];$('hist').innerHTML=h.length?h.map(i=>{const k=COINS[i.coin]?i.coin:'babydoge',s=String(i.status).toUpperCase(),cl=(s==='PAID'||s==='APPROVED'||s==='COMPLETED')?'':(s==='DECLINED'||s==='REJECTED')?' x':' p',lb=cl===''?'Paid':cl===' x'?'Declined':'Pending';
+    return '<div class="tr c4w"><span>'+date(i.date)+'</span><span>'+esc(String(i.address).slice(0,6))+'…</span><span style="color:var(--bad)">-'+fmtC(i.amount,k)+' '+COINS[k].sym+'</span><span class="tag'+cl+'">'+lb+'</span></div>'}).join(''):'<div class="emp">No withdrawals yet.</div>'}
+$('wd').addEventListener('input',()=>{if(S)renderCash()});
+function confirmBox(o){return new Promise(res=>{$('m-h').textContent=o.h;$('m-rows').innerHTML=o.rows.map(r=>'<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>').join('');$('m-w').textContent=o.warn||'';$('m-ok').textContent=o.ok||'Confirm';$('m-no').textContent=o.no||'Cancel';$('mo').classList.add('show');const d=v=>{$('mo').classList.remove('show');res(v)};$('m-ok').onclick=()=>d(true);$('m-no').onclick=()=>d(false)})}
+async function withdraw(){if(!S||!S.isVerified)return gate(true);if(!isMulti())return toast('Server update required for withdrawals.');
+  const c=wdCoin,co=COINS[c],wp=S.wdProgress,mr=minRefs(),rc=wp?wp.refs:refCount(),ma=minAds(),aW=wp?wp.ads:aw();
+  if(rc<mr)return toast('You need '+mr+' verified friends to withdraw. You have '+rc+'.');
+  if(aW<ma)return toast('Watch '+ma+' ads before withdrawing. You watched '+aW+'.');
+  const a=addr();if(a==='BAD')return toast('Invalid address. It must start with 0x and have 42 characters.');if(!a)return toast('Paste your wallet address.');
+  const m=parseFloat($('wa').value),mn=minWdFor(c);if(!m)return toast('Enter an amount.');if(!mn)return toast('Live price unavailable. Please wait.');
+  if(m<mn)return toast('Minimum is '+fmtC(mn,c)+' '+co.sym+'.');if(m>balances()[c]+1e-9)return toast('Insufficient '+co.sym+' balance.');
+  if(busy||!(await confirmBox({h:'Confirm your withdrawal',ok:'Confirm',no:'Re-enter',rows:[['Wallet address',a],['Amount',fmtC(m,c)+' '+co.sym],['Network',co.net]],warn:'A wrong address or network means lost funds.'})))return;
+  busy=true;const r=await api('/api/withdraw',{coin:c,amount:m,address:a});busy=false;
+  if(!r.ok)return toast(r.error||'Error');setState(r.data);$('wa').value='';toast('Withdrawal request sent!')}
+
+/* ===== nav + verify ===== */
+const NAV=[['home','fa-house','Home'],['tasks','fa-bolt','Earn'],['ads','fa-circle-play','Ads'],['swap','fa-right-left','Swap'],['team','fa-user-group','Team'],['cash','fa-sack-dollar','Cash']];
+$('dock').innerHTML=NAV.map(n=>'<a class="dk" id="d-'+n[0]+'" onclick="'+(n[0]==='ads'?'openAds()':"go('"+n[0]+"')")+'"><i class="fa-solid '+n[1]+'"></i>'+n[2]+'</a>').join('');
+function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('t-'+t).classList.add('on');$('d-'+(t==='tasks'&&$('sg2').classList.contains('on')?'ads':t)).classList.add('on');scrollTo(0,0);if(t==='home'||t==='team'||t==='cash'||t==='swap')refresh();if(t==='tasks')seg('t');if(t==='swap')renderSwap()}
+function gate(v){if(BLOCKED)return;$('gate').classList.toggle('show',v)}
+$('chs').innerHTML=CFG.CH.map(c=>'<a class="ch" href="#" onclick="open_(\''+c[1]+'\');return false"><div class="ic '+(c[2]==='fa-youtube'?'yt':'')+'"><i class="fa-'+(c[2]==='fa-youtube'?'brands':'solid')+' '+c[2]+'"></i></div><span>'+c[0]+'</span><i class="fa-solid fa-chevron-right" style="color:var(--mu)"></i></a>').join('');
+$('vbtn').onclick=async()=>{const b=$('vbtn');b.disabled=true;b.textContent='Checking…';const r=await api('/api/verify',null,2);b.disabled=false;b.innerHTML='<i class="fa-solid fa-circle-check"></i> Verify';
+  if(!r.ok)return toast(r.missing&&r.missing.length?'Join all channels first, then tap Verify.':(r.error||'Verification failed'));
+  setState(r.data);gate(false);go('home');toast(r.joinBonus?'Verified! Joining bonus added.':'Verified!')};
+async function refresh(fresh){if(!S||!S.isVerified||document.hidden||busy||adBusy||swBusy||BLOCKED)return;const r=await api('/api/me',fresh?{fresh:true}:null);if(r.ok)setState(r.data)}
+let vBusy=false;
+async function autoVerify(){if(vBusy)return;vBusy=true;const r=await api('/api/verify',null,1);vBusy=false;if(r.ok){setState(r.data);gate(false);go('home');toast(r.joinBonus?'Verified! Joining bonus added.':'Verified!')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if($('gate').classList.contains('show'))autoVerify();else refresh(true)});
+setInterval(()=>refresh(),60000);
+
+$('rl').value='https://t.me/'+CFG.BOT+'?start='+UID;
+const nm=(tu&&tu.first_name)||'Guest';$('un').textContent=nm;$('av').textContent=nm.charAt(0).toUpperCase();$('uid').textContent='ID '+UID+(DEMO?' · demo':'');
+$('hl-name').textContent='Hi '+nm;
+chips('sw-coins','selSw');chips('wd-coins','selWd');
+
+/* ===== INTRO: splash -> hello -> account age ===== */
+const LD=[[0,'Starting up'],[28,'Connecting to server'],[55,'Verifying account'],[82,'Loading your data']];
+let ldP=0,ldT=null,ldT0=Date.now();
+function ldRender(){$('pf-fill').style.width=ldP+'%';$('pf-pct').textContent=Math.floor(ldP)+'%';let m=LD[0][1];LD.forEach(x=>{if(ldP>=x[0])m=x[1]});if(ldP>=88&&Date.now()-ldT0>9000)m='Waking up the server…';$('pf-msg').textContent=m}
+function ldStart(){ldP=0;ldT0=Date.now();clearInterval(ldT);ldT=setInterval(()=>{ldP+=(92-ldP)*.05+.12;if(ldP>93)ldP=93;ldRender()},110);ldRender()}
+async function ldFinish(){const w=1900-(Date.now()-ldT0);if(w>0)await sleep(w);clearInterval(ldT);ldP=100;ldRender();await sleep(380)}
+function ldFail(msg){clearInterval(ldT);$('pf-bar').style.display='none';$('pf-msg').textContent=msg;$('pf-pct').textContent='';$('pf-retry').style.display='inline-block'}
+function scene(id){document.querySelectorAll('.is').forEach(e=>e.classList.toggle('on',e.id===id))}
+const waitUnlock=()=>new Promise(res=>{const el=$('in2');let y0=null;const done=()=>{el.onpointerdown=el.onpointerup=el.onclick=null;res()};
+  el.onpointerdown=e=>{y0=e.clientY};el.onpointerup=e=>{if(y0!==null&&y0-e.clientY>40)done()};el.onclick=done});
+const waitNext=()=>new Promise(res=>{$('ag-next').onclick=()=>res()});
+function acctYear(id){const T=[[1e7,2013],[6e7,2014],[1.5e8,2015],[2.8e8,2016],[4.5e8,2017],[7e8,2018],[1e9,2019],[1.5e9,2020],[5.1e9,2021],[6e9,2022],[6.5e9,2023],[7.35e9,2024],[8.3e9,2025]];for(const[m,y]of T)if(id<m)return y;return new Date().getFullYear()}
+function fillAge(){const y=acctYear(UID),n=Math.max(0,new Date().getFullYear()-y);$('ag-n').textContent=n>0?n:'<1';$('ag-u').textContent=n>1?'years':'year';$('ag-s').textContent='Account created around '+y}
+function endIntro(){$('intro').classList.add('out');setTimeout(()=>{$('intro').style.display='none'},560)}
+
+(async function start(){
+  let seen=false;try{seen=!!localStorage.getItem('gd_intro')}catch(e){}
+  const full=CFG.INTRO_ALWAYS||!seen;
+  ldStart();
+  const r=await api('/api/me',{fresh:true},4);
+  if(r.code==='MULTI_ACCOUNT')return lockApp('Multiple account detected','This device is already linked to another account. Only one account per device is allowed.');
+  if(r.banned)return lockApp('Account banned','Your account is banned.');
+  if(!r.ok)return ldFail(r.error||'Server error');
+  await ldFinish();
+  $('app').style.display='flex';setState(r.data);go('home');          // verified nahi ho to verify screen khulti hai
+  if(full){fillAge();scene('in2');await waitUnlock();scene('in3');await waitNext();try{localStorage.setItem('gd_intro','1')}catch(e){}}
+  endIntro();
+})();
+</script>
+</body>
+</html>
