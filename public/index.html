@@ -305,15 +305,91 @@ body[data-p=cash] .dk.on{border-radius:22px;background:linear-gradient(180deg,#2
 #t-home>#fit+.gl{margin-top:86px}
 .as b{word-break:normal;white-space:nowrap;letter-spacing:-.4px}.as b.long{font-size:clamp(11px,3.5vw,17px)}
 .as button{gap:6px;padding:11px 6px}
+/* ===== one theme everywhere: same blue panels as Cash out ===== */
+:root{--or:#0b4fe0;--or2:#2f7bff;--frame:linear-gradient(160deg,#1c6dff,#0842c4 45%,#052b8f)}
+.bg-o{display:none}.bg-b{display:block}
+
+/* three dots */
+.dots{position:relative;border:0;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--blue2);font-size:19px;cursor:pointer;flex:none;box-shadow:0 4px 10px rgba(5,43,143,.25)}
+.dots em{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:#f0232b;border:2px solid #fff;display:none}
+.dots.new em{display:block}
+
+/* headings like "Cash out" */
+h2.t,.top h2,h2.cash{font-size:clamp(30px,10.5vw,46px);font-weight:800;letter-spacing:-1.4px;color:var(--blue2);line-height:1.1;padding-bottom:8px;white-space:nowrap;text-shadow:none}
+h2.t span,.top h2 span,h2.cash span{color:var(--blue)}
+h2.t::after,.top h2::after,h2.cash::after{content:"";position:absolute;left:0;bottom:0;width:90px;height:6px;border-radius:6px;background:var(--blue)}
+.top h2{position:relative;flex:none;margin-right:auto}.top h2 span::after{display:none}
+
+/* top bar */
+body .hd{background:var(--frame);color:#fff;box-shadow:0 10px 20px rgba(8,66,196,.28),inset 0 2px 0 rgba(255,255,255,.35)}
+.me{background:rgba(255,255,255,.96);color:var(--ink);max-width:128px}
+.me i{background:linear-gradient(180deg,#2f7bff,#0a3fd6)}
+
+/* every card: blue frame, white inside, title on blue */
+.gl{border:7px solid #0a48c8;border-radius:28px;padding:14px;box-shadow:0 12px 24px rgba(8,66,196,.25)}
+.gl>.rib,.gl>.tagw{display:flex;align-items:center;gap:9px;margin:-15px -15px 13px;padding:11px 14px 13px;border-radius:19px 19px 20px 20px;background:linear-gradient(160deg,#1c6dff,#0842c4);color:#fff;font-size:16px;font-weight:800;box-shadow:0 0 0 1px #0a48c8}
+.ov .gl{border-width:6px;padding:64px 18px 20px}.mo .gl{padding:20px 18px}
+
+.seg.gl{border:0;padding:6px;background:var(--frame);border-radius:99px}
+.seg button{color:#fff}
+.seg button.on{background:#fff;color:var(--blue2);box-shadow:0 4px 10px rgba(5,20,90,.3)}
+#ads .gl.row{border:5px solid #0a48c8;padding:11px}
+.ic,.ic.ad,.mi>i{background:linear-gradient(180deg,#2f7bff,#0a3fd6)}
+.ic.tg{background:linear-gradient(180deg,#3cc0f5,#1485d8)}.ic.yt{background:linear-gradient(180deg,#ff6a6a,#e01e1e)}
+
+.gb{background:linear-gradient(180deg,#2f7bff,#0a3fd6);box-shadow:0 4px 0 #03166a,0 10px 18px rgba(10,63,214,.3),inset 0 2px 0 rgba(255,255,255,.4)}
+.gb.sun{background:linear-gradient(180deg,#3fd47a,#0b9a45);box-shadow:0 4px 0 #056b2e,0 10px 18px rgba(11,154,69,.35),inset 0 2px 0 rgba(255,255,255,.45)}
+.gb.mint{color:var(--ink);background:linear-gradient(180deg,#fff,#e8eefc);box-shadow:0 4px 0 #b9c6ea}
+.gb.off{background:#dde3f1;color:#8b95b3;box-shadow:none}
+.fld>i{color:var(--blue)}
+.fld:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(11,79,224,.18)}
+.fld .mx{background:linear-gradient(180deg,#2f7bff,#0a3fd6)}
+.cc button.on{border-color:var(--blue);background:#dcebff;color:var(--blue)}
+.cc button.on::after{content:"\2713";position:absolute;top:-8px;right:-5px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;border:2px solid #fff;font-size:12px;line-height:18px;text-align:center}
+.ci .cur{background:linear-gradient(180deg,#2f7bff,#0a3fd6);box-shadow:0 0 14px rgba(11,79,224,.55)}
+
+/* dock */
+.dk.on,body .dk.on{border-radius:22px;background:linear-gradient(180deg,#2f7bff,#05299a);box-shadow:0 0 0 3px #fff,0 8px 18px rgba(10,63,214,.4)}
+
+/* home */
+#fit{gap:clamp(8px,1.4vh,14px)}
+.bal{flex:1.2;display:flex;flex-direction:column;min-height:186px}
+.bal>header{padding:5px 10px 9px!important;font-size:16px!important}
+.bal>header i{color:#ffd91a;font-size:18px!important}
+.hero{flex:1;min-height:140px;border:0;border-radius:22px;background:var(--card);box-shadow:none;padding:8px}
+.hero .n{background:linear-gradient(180deg,#1c6dff,#052b8f);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 6px 7px rgba(8,66,196,.25));font-size:clamp(36px,12.5vw,58px);margin:0}
+.hero .coinline .lg{width:30px;height:30px}
+.pill{margin-top:5px;background:#dcebff;color:var(--blue2)}
+.qm{flex:1.25;gap:7px;padding:7px;border-radius:28px;background:var(--frame);box-shadow:0 12px 24px rgba(8,66,196,.28),inset 0 2px 0 rgba(255,255,255,.35)}
+.qm button,.qm button:nth-child(n){color:var(--ink);border:2px solid;border-radius:20px;min-height:86px;gap:6px;box-shadow:none}
+.qm button:nth-child(1),.qm button:nth-child(3){background:linear-gradient(180deg,#fff8e8,#ffedc4);border-color:#ffc531}
+.qm button:nth-child(2),.qm button:nth-child(6){background:linear-gradient(180deg,#f0f7ff,#dcebff);border-color:#7db4ff}
+.qm button:nth-child(4),.qm button:nth-child(5){background:linear-gradient(180deg,#eefdf8,#d5f6ee);border-color:#62d6c4}
+.qm .ic,.qm button:nth-child(n) .ic{width:clamp(40px,12vw,52px);height:clamp(40px,12vw,52px);font-size:21px;color:#fff;box-shadow:0 4px 8px rgba(52,70,130,.25)}
+.qm button:nth-child(1) .ic,.qm button:nth-child(3) .ic{background:linear-gradient(180deg,#ffc21c,#f29000)}
+.qm button:nth-child(2) .ic,.qm button:nth-child(6) .ic{background:linear-gradient(180deg,#2f7bff,#0a3fd6)}
+.qm button:nth-child(4) .ic,.qm button:nth-child(5) .ic{background:linear-gradient(180deg,#1fc58a,#078a5a)}
+.qm .lb::after,.qm button:nth-child(3) .lb::after{color:var(--blue)}
+.ovw{padding:6px;background:var(--frame);box-shadow:0 12px 24px rgba(8,66,196,.28)}
+.ovw>.head{display:flex;margin:0;padding:4px 10px 8px;background:none;color:#fff}
+.ovw>.head i{color:#fff}
+.ovw .cols{background:var(--card);border-radius:21px;padding:8px 0}
+
+/* sheet */
+.sheet>div{background:var(--frame)}.sheet h3{color:#fff}.sheet h3 button{background:#fff;color:var(--blue2)}
+.sheet .emp{background:#fff;border-radius:18px}
+.sh-cap{color:#cfe0ff;font-size:12px;font-weight:800;margin:14px 4px 8px}
+
+@media(max-height:680px){.bal{min-height:158px}.hero{min-height:112px}.hero .n{font-size:34px}.hero .coinline{font-size:15px}.hero .coinline .lg{width:22px;height:22px}.pill{font-size:12px;padding:3px 18px;margin-top:3px}.top{min-height:38px}.top h2{font-size:28px}.qm button,.qm button:nth-child(n){min-height:74px;gap:4px}.qm .ic,.qm button:nth-child(n) .ic{width:34px;height:34px;font-size:16px}.ovw b{font-size:18px}}
 </style>
 </head>
 <body data-p="home">
 <svg class="bg bg-o" viewBox="0 0 400 800" preserveAspectRatio="none" aria-hidden="true">
 <path d="M400 0H270C330 40 310 110 400 150Z" fill="#ffc531" opacity=".35"/>
 <path d="M0 170C60 230 20 300 0 330Z" fill="#35c9b8" opacity=".3"/><path d="M400 190C340 250 370 330 400 350Z" fill="#35c9b8" opacity=".3"/>
-<path d="M0 430C90 520 0 640 0 640Z" fill="#ff8a12" opacity=".55"/>
+<path d="M0 430C90 520 0 640 0 640Z" fill="#1c6dff" opacity=".55"/>
 <path d="M0 800V690C110 800 260 640 400 620V800Z" fill="#ffc531" opacity=".55"/>
-<path d="M0 800V740C130 810 280 690 400 700V800Z" fill="#ff8a12" opacity=".6"/></svg>
+<path d="M0 800V740C130 810 280 690 400 700V800Z" fill="#1c6dff" opacity=".6"/></svg>
 <svg class="bg bg-b" viewBox="0 0 400 800" preserveAspectRatio="none" aria-hidden="true">
 <path d="M400 0H270C330 40 310 110 400 150Z" fill="#8cbcff" opacity=".35"/>
 <path d="M0 170C60 230 20 300 0 330Z" fill="#b9d6ff" opacity=".3"/><path d="M400 190C340 250 370 330 400 350Z" fill="#b9d6ff" opacity=".3"/>
@@ -362,26 +438,25 @@ body[data-p=cash] .dk.on{border-radius:22px;background:linear-gradient(180deg,#2
 
 <main id="app">
 <header class="hd">
-  <button class="burger" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
   <div class="brand"><img class="lg" data-logo alt="">$GOLD COIN</div>
   <div class="me" onclick="sheet('me')"><i id="av">U</i><div><small id="uid">ID</small><b id="un">Guest</b></div></div>
+  <button class="dots" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-ellipsis-vertical"></i><em></em></button>
 </header>
 
 <!-- HOME -->
 <section class="tab on" id="t-home">
  <div id="fit">
   <div class="top">
-    <button class="burger" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
-    <h2><span>Dashboard</span></h2>
-    <button class="rb" id="bell" onclick="sheet('alerts')" aria-label="Alerts"><i class="fa-solid fa-bell"></i><em></em></button>
-    <button class="rb" onclick="sheet('me')" aria-label="Account"><i class="fa-solid fa-gear"></i></button>
+    <h2>Dash<span>board</span></h2>
+    <button class="dots" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-ellipsis-vertical"></i><em></em></button>
   </div>
+  <div class="bp bal"><header><i class="fa-solid fa-crown"></i> Total balance</header>
   <div class="hero">
     <svg class="st1" viewBox="0 0 100 118" aria-hidden="true"><path d="M4 100v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="100" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 89v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="89" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 78v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="78" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 67v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="67" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 56v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="56" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 45v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="45" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 34v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="34" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="30" y="39" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text><path d="M42 104v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="104" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 93v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="93" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 82v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="82" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 71v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="71" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="68" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text></svg><svg class="st2" viewBox="0 0 100 118" aria-hidden="true"><path d="M4 100v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="100" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 89v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="89" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 78v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="78" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 67v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="67" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 56v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="56" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 45v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="45" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 34v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="34" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="30" y="39" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text><path d="M42 104v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="104" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 93v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="93" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 82v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="82" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 71v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="71" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="68" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text></svg>
-    <span class="badge"><i class="fa-solid fa-crown"></i> Total balance</span>
     <div class="n" id="h-bal">0</div>
     <div class="coinline"><img class="lg" data-logo alt="">$GOLD Coin</div>
     <div class="pill" id="h-usd">≈ $0.00</div>
+  </div>
   </div>
   <div class="qm">
     <button onclick="go('tasks')"><span class="ic"><i class="fa-solid fa-bolt"></i></span><span class="lb">Earn</span></button>
@@ -410,30 +485,30 @@ body[data-p=cash] .dk.on{border-radius:22px;background:linear-gradient(180deg,#2
 <section class="tab" id="t-tasks">
   <div class="seg gl"><button class="on" id="sg1" onclick="seg('t')"><i class="fa-solid fa-list-check"></i> Tasks</button><button id="sg2" onclick="seg('a')"><i class="fa-solid fa-circle-play"></i> Watch ads</button></div>
   <div id="pt" style="display:flex;flex-direction:column;gap:13px">
-    <div class="gl"><span class="rib">Balance</span>
+    <div class="gl"><span class="rib"><i class="fa-solid fa-coins"></i> Balance</span>
       <div style="font-size:30px;font-weight:800;color:var(--or);word-break:break-all" id="bal">0</div>
       <div class="cap"><img class="lg" data-logo alt=""> $GOLD <span id="balu"></span></div>
     </div>
-    <div class="gl"><span class="tagw">Social tasks</span>
+    <div class="gl"><span class="tagw"><i class="fa-solid fa-list-check"></i> Social tasks</span>
       <p class="mu" style="margin-bottom:4px">Finish social tasks and earn <b id="tr1">5M</b> each.</p>
       <div id="tasks"></div>
     </div>
   </div>
   <div id="pa" style="display:none;flex-direction:column;gap:11px">
-    <div class="gl promo"><div><span class="tagw">Watch ads</span>
+    <div class="gl"><span class="tagw"><i class="fa-solid fa-circle-play"></i> Watch ads</span><div class="promo"><div>
       <p class="mu" style="margin-bottom:6px">Open an ad, watch it for 15 seconds, then claim <b id="ar1">200,000</b>. No daily limit.</p>
       <div class="kv"><span>Ads watched</span><b id="aw">0</b></div>
       <div class="kv"><span>Earned from ads</span><b id="ae">0</b></div></div>
       <svg viewBox="0 0 84 100" aria-hidden="true"><path d="M10 34l40-22v52L10 46Z" fill="#1c55e8"/><ellipse cx="52" cy="38" rx="11" ry="27" fill="#0a2fa8"/><ellipse cx="54" cy="38" rx="6" ry="19" fill="#4d8bff"/><rect x="3" y="32" width="12" height="17" rx="5" fill="#4d8bff"/><path d="M18 49l8 24h11l-8-20Z" fill="#0a2fa8"/><circle cx="58" cy="75" r="20" fill="#1c3fd0" stroke="#fff" stroke-width="4"/><path d="M52 65l17 10-17 10Z" fill="#fff"/><circle cx="17" cy="84" r="10" fill="#ffc21c"/></svg>
-    </div>
+    </div></div>
     <div id="ads" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
 </section>
 
 <!-- SWAP -->
-<section class="tab" id="t-swap"><div class="ttl"><h2 class="t">Swap</h2><svg viewBox="0 0 120 74" aria-hidden="true"><path d="M8 40C16 8 50 4 66 18l8-8 4 30-30-3 9-8C45 19 28 21 24 42Z" fill="#ff8a12"/><circle cx="34" cy="55" r="14" fill="#ffc21c" stroke="#e58e00" stroke-width="3"/><circle cx="93" cy="38" r="26" fill="#ffc21c" stroke="#e58e00" stroke-width="4"/><text x="93" y="49" font-size="30" font-weight="800" text-anchor="middle" fill="#a86200">$</text></svg></div>
+<section class="tab" id="t-swap"><div class="ttl"><h2 class="t">Sw<span>ap</span></h2><svg viewBox="0 0 120 74" aria-hidden="true"><path d="M8 40C16 8 50 4 66 18l8-8 4 30-30-3 9-8C45 19 28 21 24 42Z" fill="#1c6dff"/><circle cx="34" cy="55" r="14" fill="#ffc21c" stroke="#e58e00" stroke-width="3"/><circle cx="93" cy="38" r="26" fill="#ffc21c" stroke="#e58e00" stroke-width="4"/><text x="93" y="49" font-size="30" font-weight="800" text-anchor="middle" fill="#a86200">$</text></svg></div>
   <div class="gl">
-    <span class="rib">From</span>
+    <span class="rib"><i class="fa-solid fa-right-left"></i> From</span>
     <div class="kv" style="padding-top:0"><span>Available</span><b id="sw-av">0 $GOLD</b></div>
     <div class="fld"><i class="fa-solid fa-coins"></i><input id="sw-amt" type="number" inputmode="decimal" placeholder="Enter amount" min="0" step="any" oninput="renderSwap()"><span class="tg"><img class="lg" data-logo alt=""> $GOLD</span><button class="mx" onclick="swMax()">MAX</button></div>
     <span class="cap">Receive</span>
@@ -447,18 +522,18 @@ body[data-p=cash] .dk.on{border-radius:22px;background:linear-gradient(180deg,#2
 </section>
 
 <!-- TEAM -->
-<section class="tab" id="t-team"><h2 class="t">Your team</h2>
-  <div class="gl"><span class="rib">Per friend</span>
+<section class="tab" id="t-team"><div class="ttl"><h2 class="t">Your <span>team</span></h2></div>
+  <div class="gl"><span class="rib"><i class="fa-solid fa-user-group"></i> Per friend</span>
     <div class="row" style="padding:0"><div class="ic"><i class="fa-solid fa-user-group"></i></div><div class="rm"><b style="font-size:23px;color:var(--or)" id="pf">6M $GOLD Coin</b></div></div>
     <p class="mu" style="margin-top:12px">Invite friends and earn <b id="pf2">6M</b> <img class="lg" data-logo alt=""> $GOLD Coin for each friend who joins with your link and verifies.</p>
   </div>
-  <div class="gl"><span class="tagw">Your referral link</span>
+  <div class="gl"><span class="tagw"><i class="fa-solid fa-link"></i> Your referral link</span>
     <div class="fld"><i class="fa-solid fa-link"></i><input id="rl" readonly><button class="mx" onclick="copyL()" aria-label="Copy"><i class="fa-solid fa-copy"></i></button></div>
     <button class="gb" onclick="shareL()"><i class="fa-solid fa-share-nodes"></i> Share link</button>
     <div class="st"><div><b id="s1">0</b><small>Total</small></div><div><b id="s2">0</b><small>Active</small></div><div><b id="s3">0</b><small>Inactive</small></div></div>
     <div class="kv" style="margin-top:10px"><span>Referral bonus earned</span><b id="sb">0</b></div>
   </div>
-  <div class="gl"><span class="tagw">My team</span>
+  <div class="gl"><span class="tagw"><i class="fa-solid fa-users"></i> My team</span>
     <div class="th c4"><span>User</span><span>Joined</span><span>Bonus</span><span>Status</span></div>
     <div id="rlist"></div>
   </div>
@@ -466,7 +541,7 @@ body[data-p=cash] .dk.on{border-radius:22px;background:linear-gradient(180deg,#2
 
 <!-- CASH / WALLET -->
 <section class="tab" id="t-cash">
-  <div class="ttl"><h2 class="cash">Cash <span>out</span></h2><svg viewBox="0 0 130 90" aria-hidden="true"><path d="M8 24l9 9M18 9l5 12M2 48l12 2" stroke="#ffc21c" stroke-width="5" stroke-linecap="round"/><rect x="34" y="12" width="80" height="40" rx="8" fill="#dbe8ff" transform="rotate(-7 74 32)"/><rect x="26" y="24" width="98" height="62" rx="14" fill="#0b4fe0"/><rect x="26" y="24" width="98" height="16" rx="8" fill="#2f7bff"/><rect x="92" y="45" width="34" height="24" rx="9" fill="#0a3fc0"/><circle cx="104" cy="57" r="5" fill="#8cbcff"/><circle cx="62" cy="64" r="21" fill="#ffb400" stroke="#ffe27a" stroke-width="4"/><text x="62" y="72" font-size="23" font-weight="800" text-anchor="middle" fill="#a86200">$</text></svg></div>
+  <div class="ttl"><h2 class="cash">Cash <span>out</span></h2><span style="margin-left:auto"></span><svg viewBox="0 0 130 90" aria-hidden="true"><path d="M8 24l9 9M18 9l5 12M2 48l12 2" stroke="#ffc21c" stroke-width="5" stroke-linecap="round"/><rect x="34" y="12" width="80" height="40" rx="8" fill="#dbe8ff" transform="rotate(-7 74 32)"/><rect x="26" y="24" width="98" height="62" rx="14" fill="#0b4fe0"/><rect x="26" y="24" width="98" height="16" rx="8" fill="#2f7bff"/><rect x="92" y="45" width="34" height="24" rx="9" fill="#0a3fc0"/><circle cx="104" cy="57" r="5" fill="#8cbcff"/><circle cx="62" cy="64" r="21" fill="#ffb400" stroke="#ffe27a" stroke-width="4"/><text x="62" y="72" font-size="23" font-weight="800" text-anchor="middle" fill="#a86200">$</text></svg><button class="dots" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-ellipsis-vertical"></i><em></em></button></div>
   <div class="bp"><header><i class="fa-solid fa-wallet"></i> My assets<span class="r">Total ≈ <span id="pt-tot">—</span></span></header>
     <div class="as" id="assets"></div>
   </div>
@@ -530,7 +605,7 @@ const cic=c=>'<span class="cic" style="background:'+COINS[c].bg+';color:'+COINS[
 document.querySelectorAll('[data-logo]').forEach(i=>i.src=CFG.LOGO);
 document.querySelectorAll('[data-logo-i]').forEach(i=>{i.style.background='center/cover url("'+CFG.LOGO+'")'});
 document.querySelectorAll('[data-bot]').forEach(i=>i.textContent='@'+CFG.BOT);
-const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#f3f5fc');tg.setBackgroundColor&&tg.setBackgroundColor('#f3f5fc');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#eaf1ff');tg.setBackgroundColor&&tg.setBackgroundColor('#eaf1ff');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
 const initData=(tg&&tg.initData)||'',tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=tu&&tu.id;
 /* SECURITY: app sirf Telegram ke andar khulegi. Server bhi Telegram ka signature check karta hai. */
 if(!initData||!UID){
@@ -693,7 +768,7 @@ async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||adC
   }finally{adBusy=false;renderAds()}}
 function openAds(){go('tasks');seg('a');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('d-ads').classList.add('on')}
 function dockOn(id){document.querySelectorAll('.dk').forEach(e=>e.classList.toggle('on',e.id==='d-'+id))}
-function seg(k){$('pt').style.display=k==='t'?'':'none';$('pa').style.display=k==='a'?'':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a');dockOn(k==='a'?'ads':'tasks')}
+function seg(k){$('pt').style.display=k==='t'?'flex':'none';$('pa').style.display=k==='a'?'flex':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a');dockOn(k==='a'?'ads':'tasks')}
 
 /* ===== swap (live price) ===== */
 let swCoin='usdt',swBusy=false;
@@ -752,12 +827,13 @@ function pick(k){if(k==='zex')return go('swap');selWd(k);$('wd-coins').scrollInt
 
 /* ===== menu / alerts / account sheet ===== */
 const SK='gd_seen_'+UID,sig=()=>JSON.stringify(((S&&S.withdrawals)||[]).map(i=>[i.date,i.status]));
-function bellDot(){let v='[]';try{v=localStorage.getItem(SK)||'[]'}catch(e){}$('bell').classList.toggle('new',sig()!==v)}
+function bellDot(){let v='[]';try{v=localStorage.getItem(SK)||'[]'}catch(e){}document.querySelectorAll('.dots').forEach(d=>d.classList.toggle('new',sig()!==v))}
 const mi=(icon,t,sub,fn)=>'<button class="mi" onclick="'+fn+'"><i class="'+(icon.indexOf('fa-youtube')<0?'fa-solid ':'fa-brands ')+icon+'"></i><span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
 function closeSheet(){$('sheet').classList.remove('show')}
 function jump(t){closeSheet();t==='ads'?openAds():go(t)}
 function sheet(k){let t,h='';
-  if(k==='menu'){t='Menu';h=NAV.map(n=>mi(n[1],n[2],'',"jump('"+n[0]+"')")).join('')+CFG.CH.map((c,i)=>mi(c[2],esc(c[0]),'','open_(CFG.CH['+i+'][1])')).join('')}
+  const cap=x=>'<div class="sh-cap">'+x+'</div>';
+  if(k==='menu'){t='Menu';h=mi('fa-user','Account',esc(nm)+' • ID '+UID,"sheet('me')")+mi('fa-bell','Withdrawal alerts','',"sheet('alerts')")+cap('Pages')+NAV.map(n=>mi(n[1],n[2],'',"jump('"+n[0]+"')")).join('')+cap('Our channels')+CFG.CH.map((c,i)=>mi(c[2],esc(c[0]),'','open_(CFG.CH['+i+'][1])')).join('')}
   else if(k==='alerts'){t='Withdrawal alerts';const w=(S&&S.withdrawals)||[];
     h=w.length?w.map(i=>{const c=COINS[i.coin]?i.coin:'babydoge';return '<div class="mi">'+cic(c)+'<span>'+fmtC(i.amount,c)+' '+COINS[c].sym+'<small>'+date(i.date)+'</small></span>'+wtag(wst(i))+'</div>'}).join(''):'<div class="emp">No alerts yet.</div>';
     try{localStorage.setItem(SK,sig())}catch(e){}bellDot()}
@@ -829,4 +905,4 @@ function endIntro(){$('intro').classList.add('out');setTimeout(()=>{$('intro').s
 })();
 </script>
 </body>
-  </html>
+</html>
