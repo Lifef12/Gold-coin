@@ -272,13 +272,41 @@ h2.t::after{content:"";position:absolute;left:0;bottom:0;width:54px;height:5px;b
 .cic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .lg{width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.25em;border:1.5px solid #fff;box-shadow:0 2px 4px rgba(112,135,128,.5);background:#fff}
 
-/* ---------- assets ---------- */
+/* ---------- assets: 4 coins, glossy tiles ---------- */
 .as{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.as>div{display:flex;align-items:center;gap:10px;padding:11px;border-radius:20px;min-width:0;box-shadow:6px 6px 12px rgba(112,135,128,.45),-5px -5px 10px rgba(255,255,255,.85);background:linear-gradient(180deg,#f6faf9,#dbe6e2)}
-.as>div:nth-child(1){background:linear-gradient(180deg,#ffe9db,#f9cfb3)}
-.as>div:nth-child(3){background:linear-gradient(180deg,#d9f4ee,#b6e4dc)}
-.as b{display:block;font-size:14px;word-break:break-all;line-height:1.2;color:var(--ink)}
-.as small{font-size:10.5px;color:var(--muted);font-weight:700;display:inline-flex;align-items:center;gap:3px}
+.as>div{position:relative;display:flex;align-items:center;gap:10px;padding:14px 46px 14px 12px;border-radius:22px;min-width:0;cursor:pointer;
+  box-shadow:6px 8px 14px rgba(70,100,160,.3),-4px -4px 10px rgba(255,255,255,.9),inset 0 2px 0 rgba(255,255,255,.9);transition:transform .15s}
+.as>div:active{transform:translateY(3px) scale(.98)}
+.as>div:nth-child(1){background:linear-gradient(180deg,#fff3d6,#ffdfa0);border:2px solid #ffc25a}
+.as>div:nth-child(2){background:linear-gradient(180deg,#e6fbf3,#c9f2e3);border:2px solid #7fd8bd}
+.as>div:nth-child(3){background:linear-gradient(180deg,#fffaf0,#fdeccd);border:2px solid #ffd58a}
+.as>div:nth-child(4){background:linear-gradient(180deg,#eaf4ff,#cfe4ff);border:2px solid #9cc8ff}
+.as .cic{width:44px;height:44px}
+.as b{display:block;font-size:19px;word-break:break-all;line-height:1.15;color:var(--ink)}
+.as .sy{display:block;font-style:normal;font-size:13px;font-weight:800;color:#1646c8;margin-top:1px}
+.as small{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:1px}
+.as .ar{position:absolute;right:10px;top:50%;translate:0 -50%;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;
+  background:linear-gradient(180deg,#ffb23d,#f08a00);box-shadow:0 3px 0 #b86500}
+.as>div:nth-child(2) .ar{background:linear-gradient(180deg,#34c58f,#1a9a6b);box-shadow:0 3px 0 #0f6b47}
+.as>div:nth-child(4) .ar{background:linear-gradient(180deg,#4a8dff,#1f5fe0);box-shadow:0 3px 0 #123f9c}
+
+/* ---------- cash tab: glossy blue headers ---------- */
+#t-cash .gl{padding:0 0 16px;overflow:hidden}
+#t-cash .gl>.cap:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 14px;border-radius:0;padding:16px 18px;
+  background:linear-gradient(180deg,#3d78ff 0%,#1f55d6 55%,#1646c8 100%);color:#fff;font-size:19px;font-weight:800;text-shadow:0 2px 3px rgba(10,30,100,.4);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 6px 12px rgba(31,85,214,.3)}
+#t-cash .gl>.cap:first-child i{margin-right:6px}
+#t-cash .gl>.cap:first-child em{font-size:12px;font-weight:600;opacity:.9;font-style:italic}
+#t-cash #pt-tot{font-size:14px;color:#ffe600;font-weight:800;text-shadow:0 1px 2px rgba(10,30,100,.5)}
+#t-cash .gl>:not(:first-child){margin-left:16px;margin-right:16px}
+#t-cash .gl>.as,#t-cash .gl>.cc{margin-left:16px;margin-right:16px}
+#t-cash .cc button{position:relative}
+#t-cash .cc button.on{color:#1646c8;background:linear-gradient(180deg,#e9f3ff,#bcdcff);box-shadow:0 0 0 2.5px #2f6bff,0 5px 0 #1a4fc0,0 10px 16px rgba(31,85,214,.3)}
+#t-cash .cc button.on::after{content:"\2713";position:absolute;top:-7px;right:-5px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(180deg,#4a8dff,#1f5fe0);color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 4px rgba(20,60,160,.5)}
+#t-cash .wdbig{background:#dcebfb}
+#t-cash .wdbig .wn{color:#1646c8}
+#t-cash #wnet{background:#e6effa;border-radius:14px;padding:10px 12px;font-weight:700;color:var(--ink)}
 
 /* ---------- wallet plate ---------- */
 .wdbig{display:flex;align-items:center;gap:12px;padding:15px;margin:8px 0 12px;border-radius:24px;background:#d3e0db;box-shadow:var(--inset);color:var(--ink)}
@@ -449,11 +477,10 @@ h2.t::after{content:"";position:absolute;left:0;bottom:0;width:54px;height:5px;b
 
 <!-- CASH / WALLET -->
 <section class="tab" id="t-cash"><h2 class="t">Cash out</h2>
-  <div class="gl"><span class="cap">My assets</span>
-    <div class="kv" style="padding:0 0 8px"><span></span><b id="pt-tot"></b></div>
+  <div class="gl"><span class="cap"><span><i class="fa-solid fa-wallet"></i> My assets</span><b id="pt-tot"></b></span>
     <div class="as" id="assets"></div>
   </div>
-  <div class="gl"><span class="cap">Withdrawal wallet</span>
+  <div class="gl"><span class="cap"><span><i class="fa-solid fa-wallet"></i> Withdraw wallet</span><em>Choose your wallet</em></span>
     <div class="cc" id="wd-coins"></div>
     <div class="wdbig"><div id="wd-ic"></div><div style="flex:1;min-width:0"><span class="cap">Available</span><div class="wn"><span id="wd-bal">0</span><small id="wd-sym">USDT</small></div></div></div>
     <p class="mu" id="wnet" style="margin:4px 0 4px"></p>
@@ -462,7 +489,7 @@ h2.t::after{content:"";position:absolute;left:0;bottom:0;width:54px;height:5px;b
     <button class="gb" id="wbtn" onclick="withdraw()" style="margin-top:6px">Enter wallet address</button>
     <p class="note">Wrong address or network means your funds are lost forever. Requests are reviewed by admin.</p>
   </div>
-  <div class="gl"><span class="cap">Withdrawal history</span>
+  <div class="gl"><span class="cap"><span><i class="fa-solid fa-clock-rotate-left"></i> Withdrawal history</span></span>
     <div class="th c4w"><span>Date</span><span>Wallet</span><span>Amount</span><span>Status</span></div>
     <div id="hist"><div class="emp">No withdrawals yet.</div></div>
   </div>
@@ -492,7 +519,7 @@ const COINS={
   shib:{sym:'SHIB',dp:2,bg:'#e4572e',fg:'#fff',t:'S',net:'SHIB • BEP-20 (BSC)',logo:'https://i.ibb.co/qYjHFfwj/545b7362a2937dc583c8a98c6165d349.jpg'},
   babydoge:{sym:'BABYDOGE',dp:0,bg:'#c8860b',fg:'#fff',t:'B',net:'BabyDoge • BEP-20 (BSC)',logo:BABYDOGE_LOGO}
 };
-const WD=['usdt','bnb','shib','babydoge'],ALL=['zex','usdt','bnb','shib','babydoge'];
+const WD=['usdt','bnb','shib','babydoge'],ALL=['zex','usdt','bnb','shib','babydoge'],AS4=['shib','usdt','bnb','babydoge'];
 const BD={task:3e6,ref:6e6,ad:2e5,minWithdraw:6e7};
 const AD_PAGE=6;          // ek baar mein kitne ads load hon (scroll karne par aur aate hain, koi limit nahi)
 
@@ -715,8 +742,8 @@ const isA=a=>/^0x[a-fA-F0-9]{40}$/.test(a||''),addr=()=>{const v=$('wd').value.t
 function selWd(c){wdCoin=c;$('wa').value='';renderCash()}
 function maxW(){if(S)$('wa').value=String(floorDp(balances()[wdCoin],COINS[wdCoin].dp))}
 function renderCash(){if(!S)return;const b=balances(),c=wdCoin,co=COINS[c],mn=minWdFor(c);
-  $('assets').innerHTML=ALL.map(k=>'<div>'+cic(k)+'<div><b>'+fmtC(b[k],k)+'</b><small>'+symH(k)+(coinOk(k)?' • '+usd(b[k]*cpx(k)):'')+'</small></div></div>').join('');
-  let tot=0;ALL.forEach(k=>{if(coinOk(k))tot+=b[k]*cpx(k)});$('pt-tot').textContent=pxOk()?'Total ≈ '+usd(tot):'';
+  $('assets').innerHTML=AS4.map(k=>'<div onclick="selWd(\''+k+'\')">'+cic(k)+'<div class="am"><b>'+fmtC(b[k],k)+'</b><em class="sy">'+COINS[k].sym+'</em><small>≈ '+(coinOk(k)?usd(b[k]*cpx(k)):'$0.00')+'</small></div><span class="ar"><i class="fa-solid fa-chevron-right"></i></span></div>').join('');
+  let tot=0;AS4.forEach(k=>{if(coinOk(k))tot+=b[k]*cpx(k)});$('pt-tot').textContent=pxOk()?'Total = '+usd(tot):'';
   document.querySelectorAll('#wd-coins button').forEach(x=>x.classList.toggle('on',x.dataset.c===c));
   $('wd-ic').innerHTML=cic(c);
   $('wd-bal').textContent=fmtC(b[c],c);$('wd-sym').textContent=co.sym;$('wd-tag').textContent=co.sym;
