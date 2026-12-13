@@ -299,6 +299,108 @@ h2.t{display:inline-block;align-self:flex-start;padding:10px 26px 10px 18px;bord
 /* ---------- reduced motion ---------- */
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:380px){.gl{border-radius:22px;padding:15px}.dock div{border-radius:26px}}
+
+/* =====================================================================
+   NO-BLACK OVERRIDE (gold / pearl / cream / champagne / brown only)
+   ===================================================================== */
+:root{--ink:#4a2c08;--muted:#8a6a3a;--obsidian:#fbf0cf;--obsidian-2:#f2e0a4}
+
+/* 1. background */
+body{background:
+  radial-gradient(900px 480px at 50% -12%,#ffffff 0%,rgba(255,255,255,0) 62%),
+  radial-gradient(640px 520px at 105% 55%,rgba(255,215,90,.55),transparent 60%),
+  radial-gradient(560px 480px at -5% 92%,rgba(255,200,70,.5),transparent 60%),
+  linear-gradient(180deg,#fffdf7 0%,#fbf0cf 28%,#f5dc90 60%,#e8b845 100%)}
+.wb{opacity:.5;box-shadow:inset -8px -10px 20px rgba(150,90,10,.35),0 16px 30px rgba(150,100,10,.25)}
+.bub{border-color:rgba(214,160,40,.5)}
+.gl{box-shadow:0 0 0 2px #fff6cf,0 0 0 6px rgba(200,140,30,.25),0 18px 34px rgba(150,100,10,.3),0 0 32px rgba(255,220,100,.5),inset 0 3px 0 #fff,inset 0 -10px 20px rgba(200,140,30,.18)}
+h2.t{color:#9a5a06;text-shadow:0 1px 0 #fff;box-shadow:0 5px 0 #b8860b,0 12px 20px rgba(150,100,10,.3),inset 0 2px 0 #fff}
+.gl>.cap:first-child{box-shadow:0 4px 0 #b27608,0 8px 12px rgba(150,100,10,.22),inset 0 1px 0 #fff}
+.pill{box-shadow:0 4px 0 #b27608,0 8px 14px rgba(150,100,10,.2)}
+.st div,.as>div{box-shadow:0 6px 0 #c9a04a,0 10px 14px rgba(150,100,10,.2),inset 0 2px 0 #fff}
+.as>div:nth-child(1){box-shadow:0 5px 0 #b8860b,0 8px 12px rgba(150,100,10,.25)}
+
+/* text on page */
+.brand{color:#9a5a06;text-shadow:0 1px 0 #fff,0 3px 8px rgba(180,120,20,.35)}
+.brand .lg{box-shadow:0 0 0 3px #f5b41f,0 6px 14px rgba(150,100,10,.35)}
+#app .mu{color:#7b5a1e}#app .mu b{color:#4a2c08}#app .cap{color:#7b5a1e}
+#app .gl .mu{color:var(--muted)}#app .gl .mu b{color:var(--ink)}#app .gl .cap{color:var(--muted)}
+
+/* toast + overlays */
+#toast{background:linear-gradient(180deg,#ffffff,#fbeeb8);color:#5a3504;border:2px solid #e0a82e;
+  box-shadow:0 14px 30px rgba(150,100,10,.35),0 0 22px rgba(255,200,70,.5)}
+.ov{background:radial-gradient(700px 500px at 50% 10%,rgba(255,215,100,.6),transparent 65%),linear-gradient(180deg,#fff8e0,#f3dc9a)}
+.mo{background:rgba(255,244,214,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* account pill */
+.me{background:linear-gradient(180deg,#ffffff,#fbeeb8 70%,#f2d878);border-color:#e0a82e;color:#5a3504;
+  box-shadow:0 6px 14px rgba(150,100,10,.3),inset 0 1px 0 #fff}
+.me small{color:#8a6a3a}
+.me i{box-shadow:0 0 0 2px #fff,0 0 0 3px #e0a82e}
+
+/* quick menu tiles */
+.qm button:nth-child(1){box-shadow:0 7px 0 #8a5a06,0 12px 18px rgba(150,100,10,.3)}
+.qm button:nth-child(1) .ic{background:radial-gradient(circle at 35% 28%,#ffffff,#fff3c4 60%,#e8c25a);color:#8a5206;box-shadow:0 0 0 2px #fff3b8}
+.qm button:nth-child(2){background:linear-gradient(180deg,#ffe27a,#e8a418 55%,#b87608);border-color:#fff3b8;color:#4a2a04;text-shadow:0 1px 0 rgba(255,240,180,.7);
+  box-shadow:0 7px 0 #7a4a08,0 12px 18px rgba(120,70,0,.35),0 0 18px rgba(255,200,70,.5)}
+.qm button:nth-child(2) .ic{background:radial-gradient(circle at 35% 28%,#ffffff,#fff1b0 60%,#e0b040);color:#7a4a06}
+.qm button:nth-child(3){box-shadow:0 7px 0 #b8860b,0 12px 18px rgba(150,100,10,.3)}
+.qm button:nth-child(4){box-shadow:0 7px 0 #a8731a,0 12px 18px rgba(150,100,10,.3)}
+.qm button:nth-child(5){box-shadow:0 7px 0 #0f6b40,0 12px 18px rgba(20,100,60,.3)}
+.qm button:nth-child(6){background:linear-gradient(180deg,#ffe3b0,#f0b060 55%,#c9842a);border-color:#fff0c8;color:#4a2a04;
+  box-shadow:0 7px 0 #8a5a1a,0 12px 18px rgba(120,70,0,.3)}
+.qm button:nth-child(6) .ic{background:radial-gradient(circle at 35% 28%,#ffffff,#ffe9b8 60%,#e0a850);color:#7a4a06}
+
+/* icons */
+.ic{color:#6a3e04;box-shadow:0 4px 0 #8a5a06,0 7px 12px rgba(150,100,10,.25),inset 0 2px 0 rgba(255,255,255,.8)}
+.ic.yt{color:#fff;box-shadow:0 4px 0 #7a1212,0 7px 12px rgba(150,40,40,.25)}
+.ic.ad{background:radial-gradient(circle at 35% 28%,#fffbe0,#ffc83a 55%,#d98a10);color:#6a3e04;border-color:#fff3b0;
+  box-shadow:0 4px 0 #8a5a06,0 7px 12px rgba(150,100,10,.25),inset 0 2px 0 rgba(255,255,255,.8)}
+
+/* buttons */
+.gb{color:#4a2a04;box-shadow:0 7px 0 #7a4a08,0 14px 22px rgba(150,100,10,.35),0 0 22px rgba(255,200,70,.45),inset 0 2px 0 rgba(255,255,255,.85),inset 0 -3px 6px rgba(150,90,0,.25)}
+.gb.sm{box-shadow:0 5px 0 #7a4a08,0 9px 14px rgba(150,100,10,.3),inset 0 2px 0 rgba(255,255,255,.8)}
+.gb.mint{color:#5a3504;box-shadow:0 6px 0 #b8862a,0 10px 16px rgba(150,100,10,.25),inset 0 2px 0 #fff}
+.gb.sun{box-shadow:0 7px 0 #8a5808,0 14px 24px rgba(150,100,10,.35),0 0 28px rgba(255,220,90,.75),inset 0 2px 0 #fff}
+.gb.off{background:linear-gradient(180deg,#f7f0e0,#e6dcc4);color:#a8957a;border:1px solid #d8c9a6;
+  box-shadow:0 4px 0 #c9b88f,inset 0 2px 0 #fff;text-shadow:0 1px 0 #fff}
+/* action buttons: deep golden */
+#wbtn,#sw-btn.dark{background:linear-gradient(180deg,#ffd45a 0%,#e8a418 50%,#b87608 100%);color:#3d2402;border:1.5px solid #fff1a6;
+  text-shadow:0 1px 0 rgba(255,240,180,.8);
+  box-shadow:0 7px 0 #7a4a08,0 12px 20px rgba(120,70,0,.4),0 0 18px rgba(255,200,80,.5),inset 0 2px 0 rgba(255,255,255,.7)}
+#wbtn:active,#sw-btn.dark:active{box-shadow:0 1px 0 #7a4a08}
+/* popup Cancel: champagne + pearl */
+.two .gb.off{background:linear-gradient(180deg,#ffffff,#faf0d2 55%,#eedb9e);color:#5a3504;border:1.5px solid #d8a22e;
+  box-shadow:0 6px 0 #b8862a,0 10px 16px rgba(150,100,10,.25),inset 0 2px 0 #fff;cursor:pointer;text-shadow:0 1px 0 #fff}
+.two .gb.off:active{box-shadow:0 1px 0 #b8862a}
+.seg button.on{color:#4a2a04;box-shadow:0 5px 0 #8a5a06,0 9px 14px rgba(150,100,10,.25),inset 0 2px 0 #fff8d6}
+.fld .mx,.fld .mx i{color:#4a2a04}
+.cc button{box-shadow:0 5px 0 #a8731a,0 9px 14px rgba(150,100,10,.25),inset 0 2px 0 #fff}
+.cc button.on{color:#4a2a04}
+.pbar,.dk.on i{color:#4a2a04}
+
+/* inputs */
+.fld input{color:#4a2c08}
+.fld input::placeholder{color:#a08a5a}
+
+/* wallet plate: cream + gold */
+.wdbig{background:linear-gradient(160deg,#ffffff 0%,#fbf0cf 55%,#f3dc9a 100%);border:2px solid #e0a82e;color:#4a2c08;
+  box-shadow:inset 0 2px 0 #fff,inset 0 -6px 14px rgba(200,150,40,.2),0 10px 20px rgba(150,100,10,.3),0 0 22px rgba(255,200,80,.4)}
+.wdbig .cap{color:#8a6a3a}
+.wdbig .wn{color:#a8680a;text-shadow:0 1px 0 #fff}
+.wdbig .wn small{color:#8a6a3a}
+
+/* dock */
+.dock div{box-shadow:0 18px 36px rgba(150,100,10,.35),0 0 28px rgba(255,205,80,.55),inset 0 2px 0 #fff,inset 0 -4px 8px rgba(200,150,40,.18)}
+.dk{color:#5a3504}.dk.on{color:#c2410c}
+
+/* 4. links: royal blue */
+.ch,.ch span{color:#1d4ed8!important}
+.ch span{text-decoration:underline;text-underline-offset:3px}
+.ch .fa-chevron-right{color:#1d4ed8!important}
+
+/* status colours: success green / warning orange / error red */
+.tag.p{background:linear-gradient(180deg,#fff2dc,#ffd9a0);color:#a85a00;border-color:#f0b060}
 </style>
 </head>
 <body>
