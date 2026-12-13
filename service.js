@@ -459,8 +459,8 @@ const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me conv
 const CHECKIN_ZEX = [10000, 10000, 10000, 10000, 15000, 20000, 25000].map(x => x * U);
 
 // ---------- WATCH ADS (Monetag) ----------
-const AD_REWARD = 0.1e6 * U;           // 100K $GOLD per ad
-const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
+const AD_REWARD = 0.2e6 * U;           // 200K $GOLD per ad
+const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi (server par check hota hai)
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_MAX_PER_HOUR = 30;          // ek ghante me max verified ad claims
 const AD_MAX_PER_DAY = 300;         // ek din me max verified ad claims
