@@ -1,1 +1,2511 @@
+// FIX: Render par IPv6 route aksar atak jata hai -> "fetch failed". IPv4 ko pehle try karo.
+try { require('dns').setDefaultResultOrder('ipv4first'); } catch (e) { /* ignore */ }
 
+// FIX: koi bhi unexpected error server ko crash na kare (crash = webhook 520)
+process.on('unhandledRejection', e => console.log('unhandledRejection:', e));
+process.on('uncaughtException', e => console.log('uncaughtException:', e));
+
+const express = require('express');
+// ---------- POSTGRESQL DATABASE LAYER (is hisse ko chhedne ki zaroorat nahi) ----------
+const mongoose = (() => {
+const { Pool } = require('pg');
+const crypto = require('crypto');
+
+let pool = null, onReady;
+const ready = new Promise(r => { onReady = r; });
+const connection = { readyState: 0 };
+const models = {};
+
+async function connect(url) {
+    const u = new URL(url);
+    // Render ka External URL SSL mangta hai, Internal URL nahi
+    const p = new Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 15000, ssl: /\.render\.com$/.test(u.hostname) ? true : undefined });
+    p.on('error', e => console.log('Postgres pool error:', e.message));
+    try { await p.query('SELECT 1'); } catch (e) { await p.end().catch(() => {}); throw e; }
+    pool = p; connection.readyState = 1; onReady();
+}
+
+class Schema {
+    constructor(def) { this.def = def; this.indexes = []; }
+    index(spec) { this.indexes.push(Object.keys(spec)); }
+}
+Schema.Types = { Mixed: 'Mixed' };
+
+// ---------- helpers ----------
+const isPlain = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const getPath = (o, path) => path.split('.').reduce((a, k) => {
+    if (Array.isArray(a) && !/^\d+$/.test(k)) return a.map(x => x && x[k]);
+    return a == null ? undefined : a[k];
+}, o);
+function setPath(o, path, val) {
+    const k = path.split('.'), last = k.pop();
+    for (const p of k) { if (!isPlain(o[p]) && !Array.isArray(o[p])) o[p] = {}; o = o[p]; }
+    o[last] = val;
+}
+const ident = s => { if (!/^[A-Za-z0-9_.]+$/.test(s)) throw new Error('bad field: ' + s); return s; };
+const jtext = f => { const k = ident(f).split('.'); return k.length === 1 ? `doc->>'${k[0]}'` : `doc#>>'{${k.join(',')}}'`; };
+
+let seq = 0;
+const newId = () => Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') +
+    (Date.now() % 1000).toString(16).padStart(3, '0') + (seq++ % 0xfffff).toString(16).padStart(5, '0') + crypto.randomBytes(4).toString('hex');
+
+// ---------- matching ----------
+const eq = (a, b) => (Array.isArray(a) ? a.some(x => eq(x, b)) : b === null ? a === null || a === undefined : a === b);
+function matchValue(v, cond) {
+    if (!isPlain(cond) || !Object.keys(cond).some(k => k[0] === '$')) return eq(v, cond);
+    return Object.entries(cond).every(([op, x]) => {
+        if (op === '$ne') return !eq(v, x);
+        if (op === '$in') return x.some(y => eq(v, y));
+        if (op === '$nin') return !x.some(y => eq(v, y));
+        if (op === '$gt') return v != null && v > x;
+        if (op === '$gte') return v != null && v >= x;
+        if (op === '$lt') return v != null && v < x;
+        if (op === '$lte') return v != null && v <= x;
+        if (op === '$exists') return (v !== undefined) === !!x;
+        if (op === '$not') return !matchValue(v, x);
+        if (op === '$type' && x === 'array') return Array.isArray(v);
+        throw new Error('Unsupported operator ' + op);
+    });
+}
+const match = (doc, filter) => Object.entries(filter || {}).every(([k, c]) => {
+    if (k === '$or') return c.some(f => match(doc, f));
+    if (k === '$and') return c.every(f => match(doc, f));
+    return matchValue(getPath(doc, k), c);
+});
+
+// Filter ka jitna hissa SQL me ho sake (index use ho). exact=true => poora filter SQL me hai.
+function toSQL(filter) {
+    const where = [], vals = []; let exact = true;
+    const add = v => '$' + vals.push(v);
+    for (const [k, c] of Object.entries(filter || {})) {
+        if (k[0] === '$') { exact = false; continue; }
+        if (typeof c === 'string' || typeof c === 'boolean') where.push(`${jtext(k)} = ${add(String(c))}`);
+        else if (isPlain(c)) {
+            for (const [op, x] of Object.entries(c)) {
+                const sym = { $gt: '>', $gte: '>=', $lt: '<', $lte: '<=' }[op];
+                if (sym && typeof x === 'number') where.push(`(${jtext(k)})::numeric ${sym} ${add(x)}`);
+                else if (op === '$in' && x.every(y => typeof y === 'string')) where.push(`${jtext(k)} = ANY(${add(x)}::text[])`);
+                else exact = false;
+            }
+        } else exact = false;
+    }
+    return { sql: where.length ? ' WHERE ' + where.join(' AND ') : '', vals, exact };
+}
+
+const cmp = (a, b) => (a === b ? 0 : a == null ? -1 : b == null ? 1 : a < b ? -1 : 1);
+const sortDocs = (arr, spec) => (!spec ? arr : arr.sort((x, y) => {
+    for (const [k, dir] of Object.entries(spec)) { const c = cmp(getPath(x, k), getPath(y, k)); if (c) return c * dir; }
+    return 0;
+}));
+
+// ---------- update ----------
+function applyUpdate(doc, update, opts = {}) {
+    const ops = Object.keys(update).some(k => k[0] === '$') ? update : { $set: update };
+    const filters = opts.arrayFilters || [];
+    for (const [op, fields] of Object.entries(ops)) {
+        for (const [path, val] of Object.entries(fields)) {
+            const pos = path.match(/^(.+?)\.\$\[(\w+)\]\.(.+)$/);
+            if (op === '$set' && pos) {
+                const [, arrPath, name, rest] = pos;
+                const cond = filters.find(f => Object.keys(f)[0].startsWith(name + '.'));
+                if (!cond) throw new Error('arrayFilter missing: ' + name);
+                for (const item of getPath(doc, arrPath) || []) {
+                    if (match({ [name]: item }, cond)) setPath(item, rest, clone(val));
+                }
+            } else if (op === '$set') setPath(doc, path, clone(val));
+            else if (op === '$inc') setPath(doc, path, (Number(getPath(doc, path)) || 0) + val);
+            else if (op === '$push') {
+                const arr = getPath(doc, path) || [];
+                const each = isPlain(val) && val.$each ? val.$each : [val];
+                const at = isPlain(val) && val.$position !== undefined ? val.$position : arr.length;
+                arr.splice(at, 0, ...clone(each));
+                setPath(doc, path, arr);
+            } else throw new Error('Unsupported update ' + op);
+        }
+    }
+    return doc;
+}
+
+const dupe = e => { if (e && e.code === '23505') e.code = 11000; return e; };
+const stringify = d => JSON.stringify(d, (k, v) => (typeof v === 'string' ? v.replace(/\u0000/g, '') : v));
+
+function defaults(def) {
+    const out = {};
+    for (const [k, s] of Object.entries(def)) {
+        if (!s.type) { out[k] = defaults(s); continue; }
+        if (s.default === undefined) continue;
+        let v = typeof s.default === 'function' ? s.default() : clone(s.default);
+        if (s.type === Date && typeof v === 'number') v = new Date(v).toISOString();
+        out[k] = v;
+    }
+    return out;
+}
+
+// Query: .sort().limit().lean() aur await
+class Query {
+    constructor(run) { this.run = run; this.o = {}; }
+    sort(s) { this.o.sort = s; return this; }
+    limit(n) { this.o.limit = n; return this; }
+    lean() { return this; }
+    then(a, b) { return (this.p || (this.p = this.run(this.o))).then(a, b); }
+    catch(b) { return this.then(undefined, b); }
+}
+
+function model(name, schema) {
+    if (models[name]) return models[name];
+    const T = '"m_' + name.toLowerCase() + '"';
+    let initP = null;
+
+    const init = async () => {
+        await ready;
+        if (!initP) initP = (async () => {
+            const c = await pool.connect();
+            try {
+                await c.query(`CREATE TABLE IF NOT EXISTS ${T} (pk BIGSERIAL PRIMARY KEY, doc JSONB NOT NULL)`);
+                const idx = (fields, unique) => c.query(
+                    `CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS "${name.toLowerCase()}_${fields.join('_')}${unique ? '_u' : ''}" ON ${T} (${fields.map(f => `(${jtext(f)})`).join(', ')})`);
+                await idx(['_id'], true);
+                for (const [f, s] of Object.entries(schema.def)) {
+                    if (s.unique) await idx([f], true); else if (s.index) await idx([f], false);
+                }
+                for (const fields of schema.indexes) await idx(fields.slice(0, 1), false);
+            } finally { c.release(); }
+        })().catch(e => { initP = null; throw e; });
+        return initP;
+    };
+
+    const select = async (filter, o = {}) => {
+        await init();
+        const q = toSQL(filter);
+        let sql = `SELECT pk, doc FROM ${T}${q.sql}`;
+        // sort + limit SQL me (number fields aur _id) taake lambi history poori load na ho
+        const sortSQL = o.sort && Object.entries(o.sort).map(([k, d]) => {
+            const s = schema.def[k];
+            const num = s && s.type === Number;
+            return (num || k === '_id') ? `${num ? `(${jtext(k)})::numeric` : jtext(k)} ${d < 0 ? 'DESC NULLS LAST' : 'ASC NULLS FIRST'}` : null;
+        });
+        const sorted = sortSQL && sortSQL.every(Boolean);
+        if (sorted) sql += ' ORDER BY ' + sortSQL.join(', ');
+        else if (!o.sort) sql += ' ORDER BY pk';
+        if (q.exact && o.limit && (sorted || !o.sort)) sql += ' LIMIT ' + Math.floor(o.limit);
+        let rows = (await pool.query(sql, q.vals)).rows.filter(r => match(r.doc, filter));
+        if (o.sort && !sorted) rows = sortDocs(rows.map(r => Object.assign({ pk: r.pk }, { doc: r.doc })), Object.fromEntries(Object.entries(o.sort).map(([k, d]) => ['doc.' + k, d])));
+        if (o.limit) rows = rows.slice(0, o.limit);
+        return rows;
+    };
+
+    const insert = async data => {
+        await init();
+        const doc = defaults(schema.def);
+        for (const [k, v] of Object.entries(data)) if (v !== undefined) setPath(doc, k, clone(v));
+        doc._id = doc._id || newId();
+        for (const [f, s] of Object.entries(schema.def)) {
+            if (s.required && (doc[f] === undefined || doc[f] === null || doc[f] === '')) throw new Error(name + ': ' + f + ' is required');
+        }
+        try { await pool.query(`INSERT INTO ${T} (doc) VALUES ($1::jsonb)`, [stringify(doc)]); }
+        catch (e) { throw dupe(e); }
+        return clone(doc);
+    };
+
+    // Row lock + filter dobara check = atomic (double claim / double withdraw nahi ho sakta)
+    const locked = async (pk, filter, fn) => {
+        const c = await pool.connect();
+        let bad;
+        try {
+            await c.query('BEGIN');
+            const r = (await c.query(`SELECT doc FROM ${T} WHERE pk = $1 FOR UPDATE`, [pk])).rows[0];
+            const out = r && match(r.doc, filter) ? await fn(c, r.doc) : null;
+            await c.query('COMMIT');
+            return out;
+        } catch (e) {
+            await c.query('ROLLBACK').catch(x => { bad = x; });
+            throw dupe(e);
+        } finally { c.release(bad); }
+    };
+
+    const modify = (pk, filter, update, opts) => locked(pk, filter, async (c, doc) => {
+        const before = clone(doc);
+        applyUpdate(doc, update, opts);
+        const changed = stringify(before) !== stringify(doc);
+        if (changed) await c.query(`UPDATE ${T} SET doc = $1::jsonb WHERE pk = $2`, [stringify(doc), pk]);
+        return { before, after: doc, changed };
+    });
+
+    const remove = (pk, filter) => locked(pk, filter, async (c, doc) => {
+        await c.query(`DELETE FROM ${T} WHERE pk = $1`, [pk]);
+        return doc;
+    });
+
+    const M = {
+        find: (filter = {}) => new Query(async o => (await select(filter, o)).map(r => r.doc)),
+        findOne: (filter = {}) => new Query(async o => { const r = (await select(filter, Object.assign({ limit: 1 }, o)))[0]; return r ? r.doc : null; }),
+        create: data => insert(data),
+        exists: async filter => { const r = (await select(filter, { limit: 1 }))[0]; return r ? { _id: r.doc._id } : null; },
+        countDocuments: async (filter = {}) => {
+            await init();
+            const q = toSQL(filter);
+            if (q.exact) return Number((await pool.query(`SELECT count(*) AS n FROM ${T}${q.sql}`, q.vals)).rows[0].n);
+            return (await select(filter)).length;
+        },
+        findOneAndUpdate: (filter, update, opts = {}) => new Query(async () => {
+            for (const r of await select(filter, { sort: opts.sort })) {
+                const x = await modify(r.pk, filter, update, opts);
+                if (x) return opts.new ? x.after : x.before;
+            }
+            if (!opts.upsert) return null;
+            const base = {};
+            for (const [k, v] of Object.entries(filter)) if (k[0] !== '$' && !isPlain(v)) base[k] = v;
+            const doc = applyUpdate(Object.assign(defaults(schema.def), base), update, opts);
+            const made = await insert(doc);
+            return opts.new ? made : null;
+        }),
+        updateOne: (filter, update, opts = {}) => new Query(async () => {
+            for (const r of await select(filter)) {
+                const x = await modify(r.pk, filter, update, opts);
+                if (x) return { matchedCount: 1, modifiedCount: x.changed ? 1 : 0 };
+            }
+            return { matchedCount: 0, modifiedCount: 0 };
+        }),
+        updateMany: async (filter, update, opts = {}) => {
+            let matchedCount = 0, modifiedCount = 0;
+            for (const r of await select(filter)) {
+                const x = await modify(r.pk, filter, update, opts);
+                if (x) { matchedCount++; if (x.changed) modifiedCount++; }
+            }
+            return { matchedCount, modifiedCount };
+        },
+        findOneAndDelete: async filter => {
+            for (const r of await select(filter)) { const d = await remove(r.pk, filter); if (d) return d; }
+            return null;
+        },
+        deleteOne: async filter => ({ deletedCount: (await M.findOneAndDelete(filter)) ? 1 : 0 }),
+        deleteMany: async filter => {
+            let deletedCount = 0;
+            for (const r of await select(filter)) if (await remove(r.pk, filter)) deletedCount++;
+            return { deletedCount };
+        },
+        aggregate: async stages => {
+            const first = stages[0] && stages[0].$match;
+            let rows = (await select(first || {})).map(r => r.doc);
+            for (const st of first ? stages.slice(1) : stages) {
+                if (st.$match) rows = rows.filter(d => match(d, st.$match));
+                else if (st.$unwind) {
+                    const f = st.$unwind.slice(1);
+                    rows = rows.flatMap(d => (Array.isArray(d[f]) ? d[f].map(x => Object.assign({}, d, { [f]: x })) : []));
+                } else if (st.$sort) sortDocs(rows, st.$sort);
+                else if (st.$limit) rows = rows.slice(0, st.$limit);
+                else if (st.$group) {
+                    const { _id, ...acc } = st.$group, groups = new Map();
+                    const val = (d, e) => (typeof e === 'string' && e[0] === '$' ? getPath(d, e.slice(1)) : e);
+                    for (const d of rows) {
+                        const key = _id === null ? null : val(d, _id);
+                        if (!groups.has(key)) groups.set(key, { _id: key });
+                        const g = groups.get(key);
+                        for (const [out, spec] of Object.entries(acc)) {
+                            const [op, e] = Object.entries(spec)[0], v = val(d, e);
+                            if (op === '$sum') g[out] = (g[out] || 0) + (Number(v) || 0);
+                            else if (op === '$max') g[out] = g[out] === undefined || v > g[out] ? v : g[out];
+                            else throw new Error('Unsupported accumulator ' + op);
+                        }
+                    }
+                    rows = [...groups.values()];
+                } else throw new Error('Unsupported stage ' + Object.keys(st)[0]);
+            }
+            return rows;
+        }
+    };
+    M.collection = { updateOne: (f, u) => M.updateOne(f, u) };
+
+    // Purana data apne aap delete (Mongo ke "expires" jaisa)
+    for (const [f, s] of Object.entries(schema.def)) {
+        if (!s.expires) continue;
+        setInterval(() => {
+            init().then(() => pool.query(`DELETE FROM ${T} WHERE ${jtext(f)} < $1`, [new Date(Date.now() - s.expires * 1000).toISOString()]))
+                .catch(e => console.log('cleanup error:', e.message));
+        }, 3600 * 1000).unref();
+    }
+
+    models[name] = M;
+    return M;
+}
+
+return { connect, connection, Schema, model, models };
+})();
+const crypto = require('crypto');
+const path = require('path');
+
+// ---------- ANTI-FRAUD HELPERS (sirf AUTO-CLICK BOT / SCRIPT flag + block hote hain) ----------
+const AF = (() => {
+const CFG = {
+    RESTRICT_AT: Infinity,
+    BLOCK_AT: 15,
+    HARD_WEIGHT: 10,
+    RESTRICT_MS: 30 * 60 * 1000,
+    MAX_RESTRICTS: 3,
+    HALF_LIFE_MS: 60 * 60 * 1000,
+    MIN_TIMING_SAMPLES: 8, MACHINE_MEAN_MS: 2000, MACHINE_SD_MS: 50
+};
+const W = {
+    EARLY_CLAIM: 5,
+    INVALID_TOKEN: 5,
+    FOREIGN_TOKEN: 10,
+    FAKE_REWARD: 10,
+    MACHINE_TIMING: 10,
+    NO_UA: 10,
+    AUTOMATION_UA: 10,
+    FAST_AD_CYCLE: 5
+};
+const AUTO_RE = /headless|phantomjs|puppeteer|playwright|selenium|webdriver|python-requests|python-urllib|aiohttp|httpx|curl\/|wget|axios|node-fetch|undici|okhttp\/|go-http-client|java\/|libwww|scrapy|postman|insomnia/i;
+const isAutomationUA = ua => AUTO_RE.test(String(ua || ''));
+function uaSignal(ua) {
+    if (!ua || !String(ua).trim()) return { type: 'NO_USER_AGENT', weight: W.NO_UA, reason: 'Missing User-Agent' };
+    if (isAutomationUA(ua)) return { type: 'AUTOMATION_UA', weight: W.AUTOMATION_UA, reason: 'Automation User-Agent: ' + String(ua).slice(0, 80) };
+    return null;
+}
+function decayScore(score, atMs, nowMs) {
+    score = Number(score) || 0;
+    if (score <= 0) return 0;
+    const dt = Math.max(0, (Number(nowMs) || 0) - (Number(atMs) || 0));
+    return score * Math.pow(0.5, dt / CFG.HALF_LIFE_MS);
+}
+function escalate({ score, restrictCount, weight }) {
+    if (weight >= CFG.HARD_WEIGHT || score >= CFG.BLOCK_AT) return 'BLOCK';
+    if (score >= CFG.RESTRICT_AT) return (restrictCount || 0) + 1 >= CFG.MAX_RESTRICTS ? 'BLOCK' : 'RESTRICT';
+    return 'NONE';
+}
+function timingLooksMachine(samples) {
+    if (!Array.isArray(samples) || samples.length < CFG.MIN_TIMING_SAMPLES) return false;
+    const n = samples.length, m = samples.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(samples.reduce((a, b) => a + (b - m) * (b - m), 0) / n);
+    return m < CFG.MACHINE_MEAN_MS && sd < CFG.MACHINE_SD_MS;
+}
+const REWARD_KEYS = ['reward', 'amount', 'rewardZex', 'rewardBD', 'reward_amount'];
+const FORBIDDEN_KEYS = ['balance', 'credit', 'points', 'status', 'txId', 'transactionId'];
+function badRewardFields(body, expected) {
+    const bad = [];
+    body = body && typeof body === 'object' ? body : {};
+    for (const k of REWARD_KEYS) if (k in body && Number(body[k]) !== Number(expected)) bad.push(k);
+    for (const k of FORBIDDEN_KEYS) if (k in body) bad.push(k);
+    return bad;
+}
+return { CFG, W, isAutomationUA, uaSignal, decayScore, escalate, timingLooksMachine, badRewardFields };
+})();
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const ADMIN_ID = String(process.env.ADMIN_ID || '');
+const MONGO_URI = process.env.DATABASE_URL;
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const COINGECKO_API_KEY = process.env.COINGECKO_API_KEY || '';
+const CRYPTOCOMPARE_API_KEY = process.env.CRYPTOCOMPARE_API_KEY || '';
+
+if (!BOT_TOKEN || !MONGO_URI || !ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_ID) {
+    console.error('❌ Missing env: BOT_TOKEN, DATABASE_URL, ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_ID required.');
+    process.exit(1);
+}
+
+const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).digest('hex').slice(0, 32);
+
+// =====================================================
+// $GOLD COIN - PRICING MODEL
+//  - 1 $GOLD = 1 BabyDoge ki live USD price (screen par price show nahi hoti).
+//  - Sab rewards (task, ad, referral, join, check-in) BabyDoge amounts hain => $GOLD me 1:1 credit (price ki zaroorat nahi).
+//  - Convert: coinAmount = GOLD x BabyDogeUSD / coinUSD  (USDT / BNB / SHIB / BABYDOGE)  -> server apni live price se.
+//  - Minimum withdraw: 60,000,000 BabyDoge ki USD value, har coin me BabyDoge live price se.
+//  - Har coin ka balance alag hai (zex(=GOLD), usdt, bnb, shib, babydoge). Withdraw usi coin ke balance se hota hai.
+//  - NOTE: internal key 'zex' ka matlab ab $GOLD hai (database/API compatibility ke liye naam same rakha).
+// =====================================================
+const BOT_USERNAME = 'GoldCoinsAirdropTg_Bot';
+const COIN = '$GOLD';
+
+// Balance database me INTEGER micro-units me rakha jata hai (1 coin = 1,000,000) taake float ki galti na ho.
+const U = 1e6;
+const toMicro = x => Math.round(Number(x) * U);
+const fromMicro = m => Math.round(Number(m) || 0) / U;
+
+const COINS = {
+    zex: { sym: '$GOLD', dp: 2 },
+    usdt: { sym: 'USDT', dp: 6, net: 'BEP-20 (BSC)' },
+    bnb: { sym: 'BNB', dp: 8, net: 'BEP-20 (BSC)' },
+    shib: { sym: 'SHIB', dp: 2, net: 'BEP-20 (BSC)' },
+    babydoge: { sym: 'BabyDoge', dp: 0, net: 'BEP-20 (BSC)' }
+};
+const WD_COINS = ['usdt', 'bnb', 'shib', 'babydoge'];
+const balField = c => (c === 'zex' ? 'balance' : 'bal.' + c);
+const getBal = (u, c) => (c === 'zex' ? Number(u.balance) : Number(u.bal && u.bal[c])) || 0;
+const fmtC = (m, c) => (Number(m) / U).toLocaleString('en-US', { maximumFractionDigits: (COINS[c] || COINS.zex).dp });
+const fmtD = m => fmtC(m, 'zex');
+const floorDp = (n, d) => { const f = Math.pow(10, d); return Math.floor((Number(n) || 0) * f + 1e-9) / f; };
+const ceilDp = (n, d) => { const f = Math.pow(10, d); return Math.ceil((Number(n) || 0) * f - 1e-9) / f; };
+
+// Rewards (BabyDoge amount = $GOLD amount, 1:1)
+const TASK_REWARD = 3e6 * U;         // 3M per task
+const REF_BONUS = 6e6 * U;           // 6M per verified referral
+const JOIN_BONUS = 0.1e6 * U;        // 100K joining bonus (pehli baar verify par)
+const MIN_WITHDRAW_BD = 60e6;        // 60M BabyDoge (USD value har coin me convert hoti hai)
+// Daily check-in: 7 din, kul 100,000 $GOLD (10K, 10K, 10K, 10K, 15K, 20K, 25K)
+const CHECKIN_ZEX = [10000, 10000, 10000, 10000, 15000, 20000, 25000].map(x => x * U);
+
+// ---------- WATCH ADS (Monetag) ----------
+const AD_REWARD = 0.1e6 * U;           // 100K $GOLD per ad
+const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi
+const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
+const AD_MAX_PER_HOUR = 30;          // ek ghante me max verified ad claims
+const AD_MAX_PER_DAY = 300;         // ek din me max verified ad claims
+const AD_NEXT_MIN_MS = 2000;        // claim ke baad agla ad 2s se pehle open = script signal
+const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
+const MIN_ADS = 4;                     // withdraw ke liye kam az kam itne Watch-Ads
+const NEXT_MIN_REFS = 0;               // dusre aur aage ke withdraw: referral lazmi nahi
+const NEXT_MIN_ADS = 5;                // dusre aur aage ke withdraw: itne NAYE ads
+// pehla withdraw = jab tak koi pending/paid withdraw na ho (rejected count nahi hota)
+const wdNeed = first => (first ? { refs: MIN_REFS, ads: MIN_ADS } : { refs: NEXT_MIN_REFS, ads: NEXT_MIN_ADS });
+
+// ---------- TAP SYSTEM (purana, frontend me ab nahi hai; server me rehne diya) ----------
+const TAP_TARGET = 30;
+const ROUNDS_PER_DAY = 10;
+const ROUND_REWARD = 0.05e6 * U;       // 50K per line (10 lines = 500K / din)
+const COOLDOWN = 0;
+const MAX_TPS = 14;
+
+const YT_CLAIM_DELAY = 10 * 1000;
+
+// ---------- CHANNELS ----------
+const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Channel', url: 'https://t.me/updatechanneluta' };
+// Start verification: dono join karna lazmi (YouTube verify nahi hota)
+const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', url: 'https://t.me/freeappsairdrops' };
+const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
+
+// Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
+const PAYMENT_GROUP = { id: '@paymentssb', url: 'https://t.me/paymentssb' };
+const POST_ON_REQUEST = false;   // true = withdraw request karte hi group me post | false = sirf paid hone par
+
+const TG_TASKS = {
+    tg2: { id: '@cryptotech16', name: 'Telegram Task Channel', url: 'https://t.me/cryptotech16' }
+};
+const YT_TASKS = ['yt1', 'yt2'];
+
+// Welcome image (DIRECT link). Env WELCOME_IMG se badal sakte ho. '' = sirf text.
+const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
+    ? process.env.WELCOME_IMG
+    : 'https://i.ibb.co/MxgRYNdb/file-000000005638820b9fa51ec564b6d610.png';
+
+const WELCOME_TEXT = 'Hello, welcome to <b>$GOLD COIN</b>! 🚀 Get ready for an exciting earning experience!\n\n' +
+    'Join us, complete daily tasks, check in every day, watch ads and invite your friends to earn $GOLD! ' +
+    'Convert your $GOLD to USDT, BNB, SHIB or BabyDoge and withdraw.\n\n' +
+    '🔥 <b>Let\'s earn with $GOLD COIN!</b>';
+
+// ---------- DATABASE ----------
+// Render PostgreSQL: DATABASE_URL env me database ka Internal URL do.
+async function connectDB() {
+    try {
+        await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 15000 });
+        console.log('✅ PostgreSQL connected');
+    } catch (err) {
+        console.error('❌ PostgreSQL error:', err.message, '- retrying in 10s');
+        setTimeout(connectDB, 10000);
+    }
+}
+connectDB();
+const dbReady = () => mongoose.connection.readyState === 1;
+
+const UserSchema = new mongoose.Schema({
+    id: { type: String, required: true, unique: true },
+    username: { type: String, default: 'User' },
+    balance: { type: Number, default: 0 },                // $GOLD (micro-units)
+    bal: {                                                // baaki coins (micro-units)
+        usdt: { type: Number, default: 0 },
+        bnb: { type: Number, default: 0 },
+        shib: { type: Number, default: 0 },
+        babydoge: { type: Number, default: 0 }
+    },
+    isVerified: { type: Boolean, default: false },
+    isBanned: { type: Boolean, default: false },
+    deviceOk: { type: Boolean, default: false },
+    tasks: {
+        tg2: { type: Boolean, default: false },
+        tg3: { type: Boolean, default: false },
+        yt1: { type: Boolean, default: false },
+        yt2: { type: Boolean, default: false }
+    },
+    tapDay: { type: String, default: '' },
+    tapDone: { type: Number, default: 0 },
+    tapLine: { type: Number, default: 0 },
+    tapNext: { type: Number, default: 0 },
+    lastTapAt: { type: Number, default: 0 },
+    // daily check-in (7 din streak). ckLast format: 'YYYY-M-D' (UTC)
+    ckDay: { type: Number, default: 0 },
+    ckLast: { type: String, default: '' },
+    wallet: { type: String, default: null },
+    referredBy: { type: String, default: null },
+    refCredited: { type: Boolean, default: false },
+    joinBonus: { type: Boolean, default: false },
+    referrals: { type: Array, default: [] },
+    adTok: { type: String, default: '' },
+    adTokAt: { type: Number, default: 0 },
+    adOk: { type: Boolean, default: false },              // Monetag postback ne ad impression confirm ki
+    adLastClaim: { type: Number, default: 0 },
+    adsWatched: { type: Number, default: 0 },
+    adsDay: { type: String, default: '' },
+    adsToday: { type: Number, default: 0 },
+    secStatus: { type: String, default: 'OK' },        // OK | RESTRICTED | SECURITY_BLOCKED (bot/script)
+    secReason: { type: String, default: '' },
+    secAt: { type: Number, default: 0 },
+    secUntil: { type: Number, default: 0 },
+    secScore: { type: Number, default: 0 },
+    secScoreAt: { type: Number, default: 0 },
+    secRestrictCount: { type: Number, default: 0 },
+    secReview: { type: Boolean, default: false },
+    withdrawals: { type: Array, default: [] },
+    createdAt: { type: Number, default: Date.now }
+});
+UserSchema.index({ referredBy: 1 });
+const User = mongoose.model('User', UserSchema);
+
+// Transaction history (90 din baad apne aap delete). amount / from / to micro-units me.
+const TxSchema = new mongoose.Schema({
+    userId: { type: String, required: true },
+    type: { type: String, required: true },     // tap task ad referral bonus checkin convert withdraw refund admin
+    dir: { type: String, default: 'in' },
+    coin: { type: String, default: 'zex' },
+    amount: { type: Number, default: 0 },
+    from: { type: mongoose.Schema.Types.Mixed, default: null },
+    to: { type: mongoose.Schema.Types.Mixed, default: null },
+    status: { type: String, default: '' },
+    reqId: { type: String, default: '' },
+    date: { type: Number, default: Date.now },
+    exp: { type: Date, default: Date.now, expires: 90 * 24 * 3600 }
+});
+TxSchema.index({ userId: 1, date: -1 });
+const Tx = mongoose.model('Tx', TxSchema);
+const logTx = (userId, type, coin, amount, extra) =>
+    Tx.create(Object.assign({ userId: String(userId), type, coin, amount, dir: 'in', date: Date.now() }, extra || {}))
+        .catch(e => console.log('logTx error:', e.message));
+async function logTap(userId, credit) {
+    const now = Date.now();
+    try {
+        const r = await Tx.findOneAndUpdate(
+            { userId, type: 'tap', date: { $gte: now - 60000 } },
+            { $inc: { amount: credit }, $set: { date: now } },
+            { sort: { date: -1 } }
+        );
+        if (!r) await Tx.create({ userId, type: 'tap', dir: 'in', coin: 'zex', amount: credit, date: now });
+    } catch (e) { console.log('logTap error:', e.message); }
+}
+
+// ---------- SECURITY MODELS ----------
+// Har ad ka session (Open par ban-ta hai). token = ymid (Monetag). Ek session = ek reward.
+const AdSession = mongoose.models.AdSession || mongoose.model('AdSession', new mongoose.Schema({
+    token: { type: String, required: true, unique: true },
+    txId: { type: String, required: true, unique: true },
+    userId: { type: String, required: true, index: true },
+    status: { type: String, default: 'OPEN' },          // OPEN | CLAIMED | EXPIRED
+    startedAt: { type: Number, default: Date.now },     // SERVER time
+    claimedAt: { type: Number, default: 0 },
+    reward: { type: Number, default: 0 },
+    monetagOk: { type: Boolean, default: false },       // Monetag postback ne valued impression confirm kiya
+    monetagAt: { type: Number, default: 0 },
+    ip: { type: String, default: '' },
+    ua: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now, expires: 30 * 24 * 3600 }
+}));
+const SecurityLog = mongoose.models.SecurityLog || mongoose.model('SecurityLog', new mongoose.Schema({
+    at: { type: Number, default: Date.now },
+    userId: { type: String, default: '' },
+    type: { type: String, default: '' },
+    action: { type: String, default: 'LOG' },
+    weight: { type: Number, default: 0 },
+    score: { type: Number, default: 0 },
+    sessionId: { type: String, default: '' },
+    txId: { type: String, default: '' },
+    ip: { type: String, default: '' },
+    reason: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now, expires: 90 * 24 * 3600 }
+}));
+
+// ek user ki ek waqt me sirf ek pending withdrawal
+const PendingRequest = mongoose.model('PendingRequest', new mongoose.Schema({
+    reqId: { type: String, required: true, unique: true },
+    userId: { type: String, required: true, unique: true },
+    coin: { type: String, default: 'babydoge' },
+    amount: { type: Number, required: true },           // micro-units (usi coin ke)
+    address: { type: String, required: true }
+}));
+
+const PendingClaim = mongoose.model('PendingClaim', new mongoose.Schema({
+    userId: { type: String, required: true, unique: true },
+    task: { type: String, required: true },
+    createdAt: { type: Number, default: Date.now }
+}));
+
+// ---------- LIVE PRICES (server snapshot, USD) ----------
+// CoinGecko free limit bachane ke liye: har 3 minute me ek baar refresh, snapshot 15 minute tak valid.
+const PRICE_REFRESH = 3 * 60 * 1000;
+const PRICE_MAX_AGE = 15 * 60 * 1000;
+let PX = { shib: 0, babydoge: 0, usdt: 0, bnb: 0, at: 0, src: '' };
+const validPx = p => !!p && [p.shib, p.babydoge, p.usdt].every(v => Number.isFinite(+v) && +v > 0);
+const pxFresh = () => validPx(PX) && Date.now() - PX.at < PRICE_MAX_AGE;
+// Is coin ki price available hai? (BNB optional hai, baaki 3 lazmi)
+const coinPxOk = c => pxFresh() && Number(PX[c]) > 0;
+async function getJSON(url, headers) {
+    const r = await fetch(url, { headers: headers || {}, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+}
+let pxBusy = false;
+const setPx = (p, src) => {
+    if (!validPx(p)) return false;
+    PX = { shib: +p.shib, babydoge: +p.babydoge, usdt: +p.usdt, bnb: Number(p.bnb) > 0 ? +p.bnb : 0, at: Date.now(), src };
+    return true;
+};
+// Price sources (upar se neeche try hote hain, jo pehle chal jaye wahi use hota hai).
+// MEXC / Gate.io / KuCoin APIs ko key nahi chahiye. USDT = 1 USD (stablecoin) in sources ke liye.
+const PRICE_SOURCES = [
+    {
+        name: 'MEXC',
+        run: async () => {
+            const j = await getJSON('https://api.mexc.com/api/v3/ticker/price?symbols=%5B%22SHIBUSDT%22,%22BABYDOGEUSDT%22,%22BNBUSDT%22%5D');
+            const m = {};
+            (Array.isArray(j) ? j : []).forEach(x => { m[x.symbol] = Number(x.price); });
+            return { shib: m.SHIBUSDT, babydoge: m.BABYDOGEUSDT, bnb: m.BNBUSDT, usdt: 1 };
+        }
+    },
+    {
+        name: 'Gate.io',
+        run: async () => {
+            const [a, b, c] = await Promise.all([
+                getJSON('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=SHIB_USDT'),
+                getJSON('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BABYDOGE_USDT'),
+                getJSON('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BNB_USDT')
+            ]);
+            return { shib: Number(a[0] && a[0].last), babydoge: Number(b[0] && b[0].last), bnb: Number(c[0] && c[0].last), usdt: 1 };
+        }
+    },
+    {
+        name: 'KuCoin',
+        run: async () => {
+            const [a, b, c] = await Promise.all([
+                getJSON('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=SHIB-USDT'),
+                getJSON('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=BABYDOGE-USDT'),
+                getJSON('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=BNB-USDT')
+            ]);
+            return { shib: Number(a.data && a.data.price), babydoge: Number(b.data && b.data.price), bnb: Number(c.data && c.data.price), usdt: 1 };
+        }
+    },
+    {
+        name: 'CoinGecko',
+        run: async () => {
+            const j = await getJSON(
+                'https://api.coingecko.com/api/v3/simple/price?ids=shiba-inu,baby-doge-coin,tether,binancecoin&vs_currencies=usd',
+                COINGECKO_API_KEY ? { 'x-cg-demo-api-key': COINGECKO_API_KEY } : {}
+            );
+            return { shib: j['shiba-inu'] && j['shiba-inu'].usd, babydoge: j['baby-doge-coin'] && j['baby-doge-coin'].usd, bnb: j.binancecoin && j.binancecoin.usd, usdt: j.tether && j.tether.usd };
+        }
+    }
+];
+if (CRYPTOCOMPARE_API_KEY) {
+    PRICE_SOURCES.push({
+        name: 'CryptoCompare',
+        run: async () => {
+            const j = await getJSON('https://min-api.cryptocompare.com/data/pricemulti?fsyms=SHIB,BABYDOGE,USDT,BNB&tsyms=USD',
+                { authorization: 'Apikey ' + CRYPTOCOMPARE_API_KEY });
+            return { shib: j.SHIB && j.SHIB.USD, babydoge: j.BABYDOGE && j.BABYDOGE.USD, bnb: j.BNB && j.BNB.USD, usdt: j.USDT && j.USDT.USD };
+        }
+    });
+}
+async function fetchPrices() {
+    if (pxBusy) return;
+    pxBusy = true;
+    try {
+        for (const src of PRICE_SOURCES) {
+            try {
+                const p = await src.run();
+                if (setPx(p, src.name)) return;
+                console.log(src.name + ' price error: invalid data');
+            } catch (e) { console.log(src.name + ' price error:', e.message); }
+        }
+        console.log('⚠️ Live price update failed (old snapshot', PX.at ? Math.round((Date.now() - PX.at) / 1000) + 's old' : 'none', ')');
+    } finally { pxBusy = false; }
+}
+fetchPrices();
+setInterval(fetchPrices, PRICE_REFRESH).unref();
+const coinUsd = c => (c === 'zex' ? PX.babydoge : PX[c]);
+
+// Minimum withdraw (micro-units, usi coin ke). 0 = price available nahi.
+function minWdMicro(c) {
+    if (c === 'babydoge') return Math.round(MIN_WITHDRAW_BD * U);
+    if (!coinPxOk(c)) return 0;
+    return Math.round(ceilDp(MIN_WITHDRAW_BD * PX.babydoge / PX[c], COINS[c].dp) * U);
+}
+
+// ---------- MULTIPLE ACCOUNT DETECTION (1 device = 1 account) ----------
+const DEVICE_LOCK = true;
+const FP_LOCK = true;
+
+const Device = mongoose.model('Device', new mongoose.Schema({
+    deviceId: { type: String, required: true, unique: true },
+    userId: { type: String, required: true, index: true },
+    fp: { type: String, default: '', index: true },
+    fp2: { type: String, default: '', index: true },
+    ip: { type: String, default: '' },
+    createdAt: { type: Number, default: Date.now },
+    lastSeen: { type: Number, default: Date.now }
+}));
+const conflictLogged = new Set();
+
+function normIp(ip) {
+    ip = String(ip || '').replace(/^::ffff:/, '');
+    if (ip.includes(':')) return ip.split(':').slice(0, 4).join(':');
+    return ip;
+}
+
+async function deviceConflict(userId, deviceId, fp, fp2, ip, skipFp) {
+    if (!deviceId || deviceId.length < 8 || deviceId.length > 100) return 'missing';
+    const or = [{ deviceId }];
+    if (FP_LOCK && !skipFp && fp && fp2 && ip) or.push({ fp, fp2, ip });
+    const others = await Device.find({ userId: { $ne: userId }, $or: or }, { userId: 1, deviceId: 1, createdAt: 1 });
+    const mine = await Device.findOne({ deviceId, userId });
+    if (others.length) {
+        const oldestOther = Math.min(...others.map(o => o.createdAt));
+        if (!mine || mine.createdAt >= oldestOther) {
+            const first = others.find(o => o.createdAt === oldestOther) || others[0];
+            const lk = userId + '>' + first.userId;
+            if (!conflictLogged.has(lk)) {
+                if (conflictLogged.size > 5000) conflictLogged.clear();
+                conflictLogged.add(lk);
+                console.log(`🚫 Multi-account: user ${userId} blocked, matches older user ${first.userId}`);
+            }
+            return 'conflict';
+        }
+    }
+    if (!mine) {
+        try { await Device.create({ deviceId, userId, fp, fp2, ip }); }
+        catch (e) {
+            const d = await Device.findOne({ deviceId });
+            if (d && d.userId !== userId) return 'conflict';
+        }
+    } else if (mine.fp !== fp || mine.fp2 !== fp2 || mine.ip !== ip) {
+        await Device.updateOne({ deviceId, userId }, { $set: { fp, fp2, ip, lastSeen: Date.now() } });
+    }
+    return null;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => {
+    console.log('Error:', e);
+    res.status(500).json({ ok: false, error: 'Server error' });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const utcDay = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
+// Check-in date key: 'YYYY-M-D' (UTC, bina zero padding)
+const dayKey = (ms = Date.now()) => { const d = new Date(ms); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); };
+
+// ---------- RATE LIMIT / REPLAY PROTECTION / LOCKS ----------
+const rlMap = new Map();
+function rl(key, max, win) {
+    const now = Date.now();
+    let e = rlMap.get(key);
+    if (!e || now - e.t > win) { e = { n: 0, t: now }; rlMap.set(key, e); }
+    e.n++;
+    return e.n <= max;
+}
+const nonces = new Map();
+const guardAt = new Map();
+const meCheckAt = new Map();
+const NONCE_TTL = 20 * 60 * 1000;
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [k, e] of rlMap) if (now - e.t > 120000) rlMap.delete(k);
+    for (const [k, t] of nonces) if (t < now) nonces.delete(k);
+    for (const [k, t] of guardAt) if (now - t > 3600000) guardAt.delete(k);
+    for (const [k, t] of meCheckAt) if (now - t > 3600000) meCheckAt.delete(k);
+    for (const [k, e] of memCache) if (now - e.t > 120000) memCache.delete(k);
+}, 60000).unref();
+
+const locks = new Map();
+async function withLock(key, fn) {
+    const prev = locks.get(key) || Promise.resolve();
+    let release;
+    const cur = new Promise(r => { release = r; });
+    const chain = prev.then(() => cur);
+    locks.set(key, chain);
+    await prev;
+    try { return await fn(); }
+    finally { release(); if (locks.get(key) === chain) locks.delete(key); }
+}
+
+// ---------- TELEGRAM API ----------
+// FIX: ek waqt me max 15 requests Telegram ko jayengi (baqi queue me), taake connections full na hon.
+let tgActive = 0;
+const tgQueue = [];
+const TG_MAX_PARALLEL = 15;
+async function tgLimit(fn) {
+    if (tgActive >= TG_MAX_PARALLEL) await new Promise(r => tgQueue.push(r));
+    tgActive++;
+    try { return await fn(); }
+    finally {
+        tgActive--;
+        const n = tgQueue.shift();
+        if (n) n();
+    }
+}
+
+// FIX: 3 baar retry + 429 (rate limit) par retry_after tak wait + asli error wajah (e.cause) log me.
+// ---------- SECURITY ENGINE (sirf bot / script ke signals) ----------
+const claimLat = new Map();
+const secLog = (userId, type, o = {}) => SecurityLog.create({
+    at: Date.now(), userId: String(userId || ''), type, action: o.action || 'LOG', weight: o.weight || 0, score: o.score || 0,
+    sessionId: o.sessionId || '', txId: o.txId || '', ip: o.ip || '', reason: String(o.reason || '').slice(0, 300)
+}).catch(e => console.log('secLog error:', e.message));
+
+// returns 'LOG' | 'RESTRICTED' | 'BLOCKED'
+async function secRecord(userId, type, weight, ctx = {}) {
+    try {
+        const u = await User.findOne({ id: String(userId) }, { secScore: 1, secScoreAt: 1, secRestrictCount: 1, secStatus: 1 }).lean();
+        if (!u) return 'LOG';
+        const now = Date.now();
+        const score = AF.decayScore(u.secScore, u.secScoreAt || now, now) + weight;
+        const wasBlocked = u.secStatus === 'SECURITY_BLOCKED';
+        const decision = wasBlocked ? 'NONE' : AF.escalate({ score, restrictCount: u.secRestrictCount || 0, weight });
+        const set = { secScore: score, secScoreAt: now };
+        const upd = { $set: set };
+        let action = wasBlocked ? 'BLOCKED' : 'LOG';
+        const reason = `${type}${ctx.reason ? ': ' + ctx.reason : ''}`.slice(0, 250);
+        if (decision === 'BLOCK') {
+            Object.assign(set, { secStatus: 'SECURITY_BLOCKED', secReason: reason, secAt: now, secUntil: 0, secReview: true });
+            action = 'BLOCKED';
+        } else if (decision === 'RESTRICT') {
+            Object.assign(set, { secStatus: 'RESTRICTED', secReason: reason, secAt: now, secUntil: now + AF.CFG.RESTRICT_MS, secReview: true, secScore: 2 });
+            upd.$inc = { secRestrictCount: 1 };
+            action = 'RESTRICTED';
+        }
+        await User.updateOne({ id: String(userId) }, upd);
+        await secLog(userId, type, { action, weight, score, sessionId: ctx.sessionId, txId: ctx.txId, ip: ctx.ip, reason: ctx.reason });
+        if (action !== 'LOG' && !wasBlocked) console.log(`🛡 ${action}: user ${userId} (${reason})`);
+        return action;
+    } catch (e) { console.log('secRecord error:', e.message); return 'LOG'; }
+}
+
+function secGate(u, kind = 'ads') {
+    if (!u) return null;
+    if (u.secStatus === 'SECURITY_BLOCKED') {
+        return { code: 'SECURITY_BLOCKED', error: 'Your account is blocked for security reasons (bot / script activity detected). Please contact support for review.' };
+    }
+    if (kind === 'ads' && u.secStatus === 'RESTRICTED' && Number(u.secUntil) > Date.now()) {
+        return { code: 'SECURITY_RESTRICTED', error: 'Ad rewards are temporarily restricted while we review unusual activity. Please try again later.' };
+    }
+    return null;
+}
+const secReply = (action) => action === 'BLOCKED'
+    ? { code: 'SECURITY_BLOCKED', error: 'Your account is blocked for security reasons (bot / script activity detected). Please contact support for review.' }
+    : { code: 'SECURITY_RESTRICTED', error: 'Ad rewards are temporarily restricted while we review unusual activity. Please try again later.' };
+
+async function secUaCheck(u, req) {
+    const s = AF.uaSignal(req.headers['user-agent']);
+    if (!s) return null;
+    return secRecord(u.id, s.type, s.weight, { reason: s.reason, ip: normIp(req.ip) });
+}
+
+async function tg(method, body) {
+    return tgLimit(async () => {
+        for (let i = 0; i < 3; i++) {
+            try {
+                const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                    signal: AbortSignal.timeout(10000)
+                });
+                const j = await r.json();
+                if (j && j.ok === false && j.error_code === 429 && i < 2) {
+                    const wait = Math.min(((j.parameters && j.parameters.retry_after) || 1), 10);
+                    await sleep(wait * 1000);
+                    continue;
+                }
+                return j;
+            } catch (e) {
+                const c = e.cause ? (e.cause.code || e.cause.message) : '';
+                console.log('Telegram error:', method, e.message, c, 'try', i + 1);
+                if (i < 2) await sleep(500 * (i + 1));
+            }
+        }
+        return { ok: false, description: 'network' };
+    });
+}
+const sendMsg = (chat_id, text, reply_markup, html = true) =>
+    tg('sendMessage', { chat_id, text, reply_markup, ...(html ? { parse_mode: 'HTML' } : {}) });
+
+async function sendWelcome(chatId, reply_markup) {
+    if (WELCOME_IMG) {
+        const isGif = /\.(gif|mp4)(\?.*)?$/i.test(WELCOME_IMG);
+        const r = await tg(isGif ? 'sendAnimation' : 'sendPhoto', {
+            chat_id: chatId,
+            [isGif ? 'animation' : 'photo']: WELCOME_IMG,
+            caption: WELCOME_TEXT,
+            parse_mode: 'HTML',
+            reply_markup
+        });
+        if (r.ok) return r;
+        console.log('Welcome image failed, sending text only:', r.description || '');
+    }
+    return sendMsg(chatId, WELCOME_TEXT, reply_markup);
+}
+
+// FIX: sirf "member hai" (true) result 60 second cache hota hai. "member nahi" (false) ya error cache nahi hota,
+// taake user channel join karke foran Check dabaye to kaam kare.
+// tg() khud 3 baar retry karta hai, isliye yahan dobara loop nahi.
+const memCache = new Map();
+async function isMember(channel, userId) {
+    const k = channel + ':' + userId;
+    const c = memCache.get(k);
+    if (c && Date.now() - c.t < 60000) return true;
+
+    const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
+    if (!r.ok) { console.log('getChatMember failed for', channel, r.description || ''); return null; }
+    const s = r.result.status;
+    const v = ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
+    if (v) {
+        if (memCache.size > 20000) memCache.clear();
+        memCache.set(k, { t: Date.now() });
+    } else {
+        memCache.delete(k);
+    }
+    return v;
+}
+
+async function checkVerifyChannels(userId) {
+    const results = await Promise.all(VERIFY_CHANNELS.map(ch => isMember(ch.id, userId)));
+    if (results.some(m => m === null)) return { error: 'Channel check failed' };
+    const missing = VERIFY_CHANNELS.filter((ch, i) => !results[i]).map(ch => ch.name);
+    return { ok: missing.length === 0, missing };
+}
+
+// FIX: Agar Telegram check hi fail ho jaye (bot admin nahi / network masla), to already verified user ko
+// block NAHI karte (fail-open). Sirf tab block hota hai jab pakka pata chale ke user ne channel chhod diya.
+async function telegramGuard(user) {
+    if (!user.isVerified) return 'Please verify channels first.';
+    const c = await checkVerifyChannels(user.id);
+    if (c.error) return null;
+    if (!c.ok) {
+        await User.updateOne({ id: user.id }, { isVerified: false });
+        guardAt.delete(user.id);
+        return 'Must join all channels and tap Check again.';
+    }
+    return null;
+}
+async function guardCached(user) {
+    if (Date.now() - (guardAt.get(user.id) || 0) < 5 * 60 * 1000) return null;
+    const g = await telegramGuard(user);
+    if (!g) guardAt.set(user.id, Date.now());
+    return g;
+}
+
+function validateInitData(initData) {
+    if (!initData || initData.length > 4096) return null;
+    const p = new URLSearchParams(initData);
+    const hash = p.get('hash');
+    if (!hash) return null;
+    p.delete('hash');
+    const str = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+    const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
+    const calc = crypto.createHmac('sha256', secret).update(str).digest('hex');
+    const a = Buffer.from(calc), b = Buffer.from(hash);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    if (Date.now() / 1000 - Number(p.get('auth_date') || 0) > 86400) return null;
+    try { return JSON.parse(p.get('user')); } catch (e) { return null; }
+}
+function displayName(u) { return u.username ? `@${u.username}` : (u.first_name || 'User'); }
+
+async function auth(req, res, next) {
+    try {
+        if (!dbReady()) return res.status(503).json({ ok: false, error: 'DB not ready (503)' });
+        if (!rl('ip:' + req.ip, 600, 60000)) return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
+
+        const u = validateInitData(req.headers['x-init-data']);
+        if (!u || !u.id) return res.status(401).json({ ok: false, error: 'Please open via bot.' });
+        const id = String(u.id);
+
+        const ts = Number(req.headers['x-ts']);
+        const nonce = String(req.headers['x-nonce'] || '');
+        if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 15 * 60 * 1000) {
+            return res.status(400).json({ ok: false, error: 'Please set your phone date & time to automatic and reopen the app.' });
+        }
+        if (nonce.length < 8 || nonce.length > 64 || nonces.has(id + ':' + nonce) || nonces.size > 300000) {
+            return res.status(400).json({ ok: false, error: 'Invalid request. Please reopen the app.' });
+        }
+        nonces.set(id + ':' + nonce, Date.now() + NONCE_TTL);
+
+        if (!rl('u:' + id, 150, 60000)) return res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
+
+        let user;
+        try {
+            user = await User.findOneAndUpdate({ id }, { $set: { username: displayName(u) } },
+                { upsert: true, new: true, setDefaultsOnInsert: true });
+        } catch (e) {
+            if (e && e.code === 11000) user = await User.findOneAndUpdate({ id }, { $set: { username: displayName(u) } }, { new: true });
+            else throw e;
+        }
+        if (!user) return res.status(500).json({ ok: false, error: 'Server error' });
+        if (user.isBanned) return res.status(403).json({ ok: false, banned: true, error: 'Your account is banned.' });
+
+        if (DEVICE_LOCK) {
+            const dev = await deviceConflict(
+                id,
+                String(req.headers['x-device-id'] || '').trim(),
+                String(req.headers['x-device-fp'] || '').trim().slice(0, 64),
+                String(req.headers['x-device-fp2'] || '').trim().slice(0, 64),
+                normIp(req.ip),
+                !!user.deviceOk
+            );
+            if (dev === 'conflict') return res.status(403).json({ ok: false, code: 'MULTI_ACCOUNT', error: 'Multiple account detected. Only one account per device is allowed.' });
+            if (dev === 'missing') return res.status(400).json({ ok: false, error: 'Please reopen the app from the bot.' });
+        }
+        // Bot / script User-Agent: pehli request par auto block (Telegram WebView ko nahi chhedta)
+        const uaSig = AF.uaSignal(req.headers['user-agent']);
+        if (uaSig) {
+            await secRecord(id, uaSig.type, uaSig.weight, { ip: normIp(req.ip), reason: uaSig.reason });
+            return res.status(403).json({ ok: false, code: 'SECURITY_BLOCKED', error: 'Request blocked (automation detected).' });
+        }
+        req.user = user;
+        next();
+    } catch (e) {
+        console.log('Auth error:', e);
+        res.status(500).json({ ok: false, error: 'Server error' });
+    }
+}
+
+function tapState(u) {
+    const same = u.tapDay === utcDay();
+    return { done: same ? u.tapDone : 0, line: same ? u.tapLine : 0, next: same ? u.tapNext : 0 };
+}
+
+function cleanReferrals(list) {
+    return (Array.isArray(list) ? list : []).map(r => {
+        r = r || {};
+        const id = r.id || r.userId || r.uid || r.user;
+        if (!id) return null;
+        const bonus = Number(r.bonus || r.amount);
+        const b = Number.isFinite(bonus) && bonus > 0 ? bonus : fromMicro(REF_BONUS);
+        return { id: String(id), date: r.date || r.createdAt || r.time || null, bonus: b, bonusZex: b, status: 'COMPLETED' };
+    }).filter(Boolean);
+}
+
+// Daily check-in ki halat (frontend ke liye): kitne din claim hue + aaj claim ho sakta hai ya nahi
+function checkinState(u) {
+    const now = Date.now(), today = dayKey(now), yest = dayKey(now - 864e5);
+    const ck = Math.min(Number(u.ckDay) || 0, 7);
+    let claimed, canClaim;
+    if (u.ckLast === today) { claimed = ck; canClaim = false; }
+    else if (u.ckLast === yest && ck < 7) { claimed = ck; canClaim = true; }
+    else { claimed = 0; canClaim = true; }   // streak toot gayi ya 7 din poore ho chuke: dobara Day 1
+    return { claimed, canClaim, day: Number(u.ckDay) || 0, last: u.ckLast || '' };
+}
+
+function publicUser(u, pending) {
+    const t = tapState(u);
+    const today = utcDay();
+    const minWd = {};
+    WD_COINS.forEach(c => { const m = minWdMicro(c); if (m) minWd[c] = fromMicro(m); });
+    const view = {
+        id: u.id,
+        username: u.username,
+        serverTime: Date.now(),
+        isVerified: u.isVerified,
+        balances: {
+            zex: fromMicro(u.balance),
+            usdt: fromMicro(u.bal && u.bal.usdt),
+            bnb: fromMicro(u.bal && u.bal.bnb),
+            shib: fromMicro(u.bal && u.bal.shib),
+            babydoge: fromMicro(u.bal && u.bal.babydoge)
+        },
+        rules: { minRefs: MIN_REFS, minAds: MIN_ADS, minWithdraw: minWd, checkin: CHECKIN_ZEX.map(x => x / U) },
+        // Reward amounts BabyDoge units me (= $GOLD 1:1). App yahi dikhata hai.
+        rewardsBD: {
+            task: TASK_REWARD / U,
+            ref: REF_BONUS / U,
+            join: JOIN_BONUS / U,
+            ad: AD_REWARD / U,
+            round: ROUND_REWARD / U,
+            dayMax: ROUND_REWARD * ROUNDS_PER_DAY / U
+        },
+        tasks: {
+            tg2: !!(u.tasks && u.tasks.tg2), tg3: !!(u.tasks && u.tasks.tg3),
+            yt1: !!(u.tasks && u.tasks.yt1), yt2: !!(u.tasks && u.tasks.yt2)
+        },
+        taskLinks: { tg2: TG_TASKS.tg2.url },
+        tap: {
+            done: t.done, max: ROUNDS_PER_DAY, target: TAP_TARGET,
+            perTap: ROUND_REWARD / TAP_TARGET / U,
+            lineTaps: t.line, cooldown: COOLDOWN, nextTime: t.next
+        },
+        checkin: checkinState(u),
+        ads: {
+            reward: AD_REWARD / U,
+            watched: Number(u.adsWatched) || 0,
+            earnedZex: (Number(u.adsWatched) || 0) * AD_REWARD / U,
+            today: u.adsDay === today ? (Number(u.adsToday) || 0) : 0
+        },
+        proof: pending ? { task: pending.task, status: 'ready' } : null,
+        referrals: cleanReferrals(u.referrals),
+        withdrawals: (Array.isArray(u.withdrawals) ? u.withdrawals : []).slice(0, 50)
+            .map(w => ({ id: w.id, coin: w.coin, amount: w.amount, address: w.address, status: w.status, date: w.date, tx: w.tx }))
+    };
+    if (pxFresh()) view.prices = { shib: PX.shib, babydoge: PX.babydoge, usdt: PX.usdt, bnb: PX.bnb, at: PX.at };
+    return view;
+}
+
+async function userView(u) {
+    const [p, txs] = await Promise.all([
+        PendingClaim.findOne({ userId: u.id }),
+        Tx.find({ userId: u.id }).sort({ date: -1 }).limit(100).lean()
+    ]);
+    const view = publicUser(u, p);
+    const oa = await AdSession.findOne({ userId: u.id, status: 'OPEN', startedAt: { $gt: Date.now() - AD_TOKEN_TTL_MS } }, { token: 1, startedAt: 1 }).lean();
+    view.openAd = oa ? { token: oa.token, startedAt: oa.startedAt, minWatch: AD_MIN_WATCH_MS, ready: Date.now() - oa.startedAt >= AD_MIN_WATCH_MS } : null;
+    view.transactions = txs.map(t => {
+        const o = { type: t.type, dir: t.dir, coin: t.coin, amount: fromMicro(t.amount), date: t.date };
+        if (t.status) o.status = t.status;
+        if (t.from) o.from = { coin: t.from.coin, amount: fromMicro(t.from.amount) };
+        if (t.to) o.to = { coin: t.to.coin, amount: fromMicro(t.to.amount) };
+        return o;
+    });
+    const paid = new Map(cleanReferrals(u.referrals).map(r => [r.id, r]));
+    const team = await User.find({ referredBy: u.id, isVerified: true }, { id: 1, createdAt: 1 })
+        .sort({ createdAt: -1 }).limit(500).lean();
+    const seen = new Set();
+    const list = [];
+    team.forEach(t => {
+        seen.add(t.id);
+        const r = paid.get(t.id);
+        list.push({ id: t.id, date: r ? r.date : t.createdAt, bonus: r ? r.bonus : 0, bonusZex: r ? r.bonusZex : 0, status: 'COMPLETED' });
+    });
+    paid.forEach((r, id) => { if (!seen.has(id)) list.push(r); });
+    view.referrals = list;
+    const prog = await wdProgress(u);
+    view.wdProgress = { refs: prog.refs, ads: prog.ads };
+    const need = wdNeed(prog.first);
+    view.rules.minRefs = need.refs;
+    view.rules.minAds = need.ads;
+    return view;
+}
+
+// ---------- WITHDRAW PROGRESS ----------
+// Pehla withdraw: 4 referrals + 4 ads. Us ke baad: sirf 5 NAYE ads (pichle withdraw wale ads count nahi hote).
+// Rejected withdraw count nahi hota, us ke referrals/ads user ko wapas mil jate hain.
+async function wdProgress(u) {
+    const [team, fresh] = await Promise.all([
+        User.find({ referredBy: u.id, isVerified: true }, { id: 1 }).lean(),
+        User.findOne({ id: u.id }, { withdrawals: 1, adsWatched: 1, referrals: 1 }).lean()
+    ]);
+    const done = (Array.isArray(fresh && fresh.withdrawals) ? fresh.withdrawals : [])
+        .filter(w => w && String(w.status).toUpperCase() !== 'DECLINED');
+    const refIds = team.map(t => String(t.id));
+    const totalAds = Number(fresh && fresh.adsWatched) || 0;
+    if (!done.length) return { first: true, refs: refIds.length, ads: totalAds, refIds, totalAds };
+
+    const last = done[0];   // sab se naya withdraw pehle hota hai
+    const lastAt = new Date(last.date).getTime() || 0;
+    const used = new Set();
+    done.forEach(w => (w.refIds || []).forEach(id => used.add(String(id))));
+    // Is update se pehle wale withdraw: us date tak ke referrals used maane jayenge
+    if (done.some(w => !w.refIds)) {
+        cleanReferrals(fresh.referrals).forEach(r => {
+            const t = new Date(r.date).getTime();
+            if (!t || t <= lastAt) used.add(r.id);
+        });
+    }
+    const ads = Number.isFinite(last.adsAt)
+        ? Math.max(0, totalAds - last.adsAt)
+        : await Tx.countDocuments({ userId: u.id, type: 'ad', date: { $gt: lastAt } });
+    return { first: false, refs: refIds.filter(id => !used.has(id)).length, ads, refIds, totalAds };
+}
+
+// ---------- USER STATS (admin ko withdraw request me dikhane ke liye) ----------
+async function userStats(userId) {
+    const id = String(userId);
+    const [refs, u] = await Promise.all([
+        User.countDocuments({ referredBy: id, isVerified: true }),
+        User.findOne({ id }, { withdrawals: 1, adsWatched: 1 }).lean()
+    ]);
+    const w = (Array.isArray(u && u.withdrawals) ? u.withdrawals : []).filter(x => x && String(x.status).toUpperCase() === 'PAID');
+    const by = {};
+    w.forEach(x => { const c = COINS[x.coin] ? x.coin : 'babydoge'; by[c] = (by[c] || 0) + Number(x.amount || 0); });
+    return { refs, ads: (u && Number(u.adsWatched)) || 0, paidCount: w.length, by };
+}
+const paidText = by => {
+    const k = Object.keys(by || {});
+    return k.length ? k.map(c => `${Number(by[c]).toLocaleString('en-US', { maximumFractionDigits: COINS[c].dp })} ${COINS[c].sym}`).join(', ') : '0';
+};
+const statsLine = s =>
+    `👥 Verified Referrals: <b>${s.refs}</b>\n` +
+    `🎬 Ads Watched: <b>${s.ads || 0}</b>\n` +
+    `📤 Total Withdrawn: <b>${esc(paidText(s.by))}</b> (${s.paidCount} paid)`;
+
+// ---------- REFERRAL CREDIT ----------
+async function creditReferral(userId) {
+    const u = await User.findOne({ id: String(userId) });
+    if (!u || !u.isVerified || !u.referredBy || u.referredBy === u.id) return false;
+    const refId = u.referredBy;
+
+    await User.collection.updateOne({ id: refId, referrals: { $not: { $type: 'array' } } }, { $set: { referrals: [] } });
+    const refDoc = await User.findOne({ id: refId }, { referrals: 1 }).lean();
+    if (!refDoc) return false;
+    const inList = (Array.isArray(refDoc.referrals) ? refDoc.referrals : []).some(r => r && String(r.id) === u.id);
+    if (inList) {
+        if (!u.refCredited) await User.updateOne({ id: u.id }, { $set: { refCredited: true } });
+        return false;
+    }
+    const claim = await User.findOneAndUpdate({ id: u.id, refCredited: { $ne: true } }, { $set: { refCredited: true } });
+    if (!claim) return false;
+
+    try {
+        const ref = await User.findOneAndUpdate({ id: refId }, {
+            $inc: { balance: REF_BONUS },
+            $push: { referrals: { id: u.id, date: new Date().toISOString(), bonus: fromMicro(REF_BONUS), bonusZex: fromMicro(REF_BONUS), status: 'COMPLETED' } }
+        }, { new: true });
+        if (!ref) throw new Error('referrer not found');
+        logTx(ref.id, 'referral', 'zex', REF_BONUS);
+        console.log(`✅ Referral credited: ${u.id} -> ${ref.id}`);
+        sendMsg(ref.id,
+            `🎉 <b>New Referral Verified!</b> ✅\n\n` +
+            `👥 A new user joined through your referral link.\n\n` +
+            `💰 <b>+${REF_BONUS / U / 1e6}M ${COIN}</b> credited to your balance!\n\n` +
+            `🔄 Swap ${COIN} into supported cryptocurrencies and withdraw to your wallet.\n\n` +
+            `🚀 Invite more friends. Earn more!`
+        ).then(r => { if (!r.ok) console.log('Referral notify failed:', r.description || ''); });
+        return true;
+    } catch (e) {
+        await User.updateOne({ id: u.id }, { $set: { refCredited: false } });
+        throw e;
+    }
+}
+async function creditPendingForReferrer(refId) {
+    const kids = await User.find({ referredBy: String(refId), isVerified: true }, { id: 1 }).limit(500).lean();
+    if (!kids.length) return;
+    const me = await User.findOne({ id: String(refId) }, { referrals: 1 }).lean();
+    const have = new Set(cleanReferrals(me && me.referrals).map(r => r.id));
+    for (const k of kids) if (!have.has(k.id)) await creditReferral(k.id);
+}
+
+// CORS
+app.use('/api', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-init-data, x-device-id, x-device-fp, x-device-fp2, x-ts, x-nonce');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+});
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: false, limit: '10kb' }));
+app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+// index.html ko cache na karo taake Telegram hamesha naya version le
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+        if (/\.html?$/i.test(filePath)) res.setHeader('Cache-Control', 'no-store, must-revalidate');
+    }
+}));
+app.get('/health', (req, res) => res.send(dbReady() ? 'OK' : 'OK (database connecting)'));
+app.get('/api/ping', (req, res) => res.json({ ok: true, db: dbReady(), priceOk: pxFresh(), version: 'gold-coin-v1' }));
+
+// ---------- USER API ----------
+async function backgroundVerifyCheck(userId, hasReferrer) {
+    try {
+        const r = await checkVerifyChannels(userId);
+        if (r.ok === false) {
+            await User.updateOne({ id: userId }, { isVerified: false });
+            guardAt.delete(userId);
+        } else if (r.ok === true) {
+            try {
+                if (hasReferrer) await creditReferral(userId);
+                await creditPendingForReferrer(userId);
+            } catch (e) { console.log('Referral step error (ignored):', e.message); }
+        }
+    } catch (e) { console.log('Background channel check error (ignored):', e.message); }
+}
+
+app.post('/api/me', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (u.isVerified && Date.now() - (meCheckAt.get(u.id) || 0) > 5 * 60 * 1000) {
+        meCheckAt.set(u.id, Date.now());
+        backgroundVerifyCheck(u.id, !!u.referredBy);
+    }
+    let data;
+    try { data = await userView(u); }
+    catch (e) { console.log('userView error, using basic view:', e.message); data = publicUser(u, null); }
+    res.json({ ok: true, data });
+}));
+
+app.post('/api/verify', auth, wrap(async (req, res) => {
+    const u = req.user;
+    const r = await checkVerifyChannels(u.id);
+    if (r.error) return res.json({ ok: false, error: 'Could not verify right now, please try again shortly' });
+    if (!r.ok) return res.json({ ok: false, missing: r.missing, error: 'Must join all channels and tap Check again.' });
+
+    await User.updateOne({ id: u.id }, { isVerified: true });
+    meCheckAt.set(u.id, Date.now());
+
+    const jb = await User.findOneAndUpdate(
+        { id: u.id, joinBonus: { $ne: true } },
+        { $set: { joinBonus: true }, $inc: { balance: JOIN_BONUS } }
+    );
+    const gotJoin = !!jb;
+    if (gotJoin) logTx(u.id, 'bonus', 'zex', JOIN_BONUS);
+
+    try { await creditReferral(u.id); }
+    catch (e) { console.log('creditReferral error (ignored):', e.message); }
+
+    const fresh = await User.findOne({ id: u.id });
+    let data;
+    try { data = await userView(fresh); }
+    catch (e) { console.log('userView error in verify:', e.message); data = publicUser(fresh, null); }
+    res.json({ ok: true, joinBonus: gotJoin, data });
+}));
+
+// ---------- TAP (purana; ab frontend me nahi, lekin server me chalne diya) ----------
+app.post('/api/tap', auth, wrap(async (req, res) => {
+    const id = req.user.id;
+    const taps = Math.floor(Number(req.body.taps));
+    if (!Number.isFinite(taps) || taps < 1 || taps > 60) return res.json({ ok: false, error: 'Invalid request' });
+
+    const r = await withLock(id, async () => {
+        const u = await User.findOne({ id });
+        if (!u || !u.isVerified) return { error: 'Please verify channels first.' };
+        const sgT = secGate(u, 'reward');
+        if (sgT) return { error: sgT.error };
+        const g = await guardCached(u);
+        if (g) return { error: g };
+
+        const now = Date.now();
+        const t = tapState(u);
+        if (t.done >= ROUNDS_PER_DAY) return { error: 'Daily limit reached. Come back tomorrow!', u };
+        if (now < t.next) return { error: 'Wait for the next line.', u };
+
+        const elapsed = Math.min(now - (u.lastTapAt || 0), 10000);
+        const allowed = Math.floor(elapsed / 1000 * MAX_TPS) + 5;
+        const n = Math.min(taps, allowed, TAP_TARGET - t.line);
+        if (n <= 0) return { u };
+
+        const newLine = t.line + n;
+        const credit = Math.floor(newLine * ROUND_REWARD / TAP_TARGET) - Math.floor(t.line * ROUND_REWARD / TAP_TARGET);
+        const completed = newLine >= TAP_TARGET;
+
+        const upd = await User.findOneAndUpdate(
+            { id },
+            {
+                $set: {
+                    tapDay: utcDay(now),
+                    tapDone: completed ? t.done + 1 : t.done,
+                    tapLine: completed ? 0 : newLine,
+                    tapNext: completed ? now + COOLDOWN : t.next,
+                    lastTapAt: now
+                },
+                $inc: { balance: credit }
+            },
+            { new: true }
+        );
+        if (credit > 0) await logTap(id, credit);
+        return { u: upd };
+    });
+
+    if (r.error) return res.json({ ok: false, error: r.error, ...(r.u ? { data: await userView(r.u) } : {}) });
+    res.json({ ok: true, data: await userView(r.u) });
+}));
+
+// ---------- DAILY CHECK-IN (7 din: 10K, 10K, 10K, 10K, 15K, 20K, 25K = 100,000 $GOLD) ----------
+// Reward hamesha server tay karta hai (client se kuch nahi liya jata).
+app.post('/api/checkin', auth, wrap(async (req, res) => {
+    const u0 = req.user;
+    if (!u0.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+    const sgC = secGate(u0, 'reward');
+    if (sgC) return res.status(403).json({ ok: false, ...sgC });
+    const guard = await guardCached(u0);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    const r = await withLock(u0.id, async () => {
+        const u = await User.findOne({ id: u0.id });
+        const now = Date.now(), today = dayKey(now), yest = dayKey(now - 864e5);
+        if (u.ckLast === today) return { error: 'Already checked in today. Come back tomorrow!', u };
+        // Kal check-in kiya tha aur 7 din poore nahi hue = agla din. Warna dobara Day 1.
+        const day = (u.ckLast === yest && (Number(u.ckDay) || 0) < 7) ? (Number(u.ckDay) || 0) + 1 : 1;
+        const amt = CHECKIN_ZEX[day - 1];
+        const done = await User.findOneAndUpdate(
+            { id: u.id, ckLast: { $ne: today } },
+            { $set: { ckDay: day, ckLast: today }, $inc: { balance: amt } },
+            { new: true }
+        );
+        if (!done) return { error: 'Already checked in today. Come back tomorrow!', u };
+        logTx(u.id, 'checkin', 'zex', amt);
+        return { u: done, day, amt };
+    });
+    if (r.error) return res.json({ ok: false, error: r.error, data: await userView(r.u) });
+    res.json({ ok: true, reward: r.amt / U, day: r.day, data: await userView(r.u) });
+}));
+
+// ---------- TELEGRAM TASKS (tg2 + tg3) ----------
+app.post('/api/task', auth, wrap(async (req, res) => {
+    const u = req.user;
+    const taskId = String(req.body.taskId || '');
+    const task = TG_TASKS[taskId];
+    if (!task) return res.json({ ok: false, error: 'Invalid task' });
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+
+    const sgK = secGate(u, 'reward');
+    if (sgK) return res.status(403).json({ ok: false, ...sgK });
+    const m = await isMember(task.id, u.id);
+    if (m === null) return res.json({ ok: false, error: 'Could not verify right now, please try again shortly' });
+    if (!m) return res.json({ ok: false, error: 'Please join the channel first!' });
+
+    const key = `tasks.${taskId}`;
+    const done = await User.findOneAndUpdate(
+        { id: u.id, [key]: { $ne: true } },
+        { $set: { [key]: true }, $inc: { balance: TASK_REWARD } },
+        { new: true }
+    );
+    if (!done) return res.json({ ok: false, error: 'Task already claimed.' });
+    logTx(u.id, 'task', 'zex', TASK_REWARD);
+    res.json({ ok: true, data: await userView(done) });
+}));
+
+// ---------- MONETAG POSTBACK + WATCH ADS (ANTI-FRAUD) ----------
+// Render env: MONETAG_SECRET. Postback URL:
+//   https://YOUR-DOMAIN/api/monetag/postback?secret=MONETAG_SECRET&ymid={ymid}&event={event_type}&reward={reward_event_type}
+const MONETAG_SECRET = process.env.MONETAG_SECRET || '';
+const AD_VERIFY = !!MONETAG_SECRET;
+app.get('/api/monetag/postback', wrap(async (req, res) => {
+    if (!AD_VERIFY || !safeEq(req.query.secret || '', MONETAG_SECRET)) return res.sendStatus(403);
+    const ymid = String(req.query.ymid || '');
+    const ev = String(req.query.event || '');
+    const rw = String(req.query.reward || 'valued');
+    if (/^[a-f0-9]{32}$/.test(ymid) && ev === 'impression' && rw !== 'not_valued') {
+        await AdSession.updateOne({ token: ymid, status: 'OPEN' }, { $set: { monetagOk: true, monetagAt: Date.now() } });
+    }
+    res.send('OK');
+}));
+
+// Claim fail hone ki wajah (+ sirf bot/script wale signals)
+async function adClaimDiagnose(u, tok, now, req) {
+    const ip = normIp(req.ip);
+    const f = await AdSession.findOne({ token: tok }).lean();
+    const sid = tok.slice(0, 8);
+    const expired = 'Ad session expired. Please tap Open again.';
+    if (!f) {
+        const act = await secRecord(u.id, 'INVALID_SESSION', AF.W.INVALID_TOKEN, { sessionId: sid, ip, reason: 'unknown ad session id' });
+        return { msg: expired, act };
+    }
+    if (f.userId !== u.id) {
+        const act = await secRecord(u.id, 'SESSION_MANIPULATION', AF.W.FOREIGN_TOKEN, { sessionId: sid, txId: f.txId, ip, reason: 'session belongs to another user' });
+        return { msg: expired, act };
+    }
+    if (f.status === 'CLAIMED') return { msg: 'Ad session expired. This ad was already claimed.', act: 'LOG' };
+    if (f.status === 'EXPIRED') return { msg: expired, act: 'LOG' };
+    const watched = now - (Number(f.startedAt) || 0);
+    if (watched < AD_MIN_WATCH_MS) {
+        const left = Math.ceil((AD_MIN_WATCH_MS - watched) / 1000);
+        const act = await secRecord(u.id, 'EARLY_CLAIM', AF.W.EARLY_CLAIM, { sessionId: sid, txId: f.txId, ip, reason: `claimed after ${Math.round(watched)}ms` });
+        // 15s se pehle claim/wapas = session khatam, dobara Open karna hoga
+        await AdSession.updateOne({ _id: f._id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+        return { msg: `Ad closed too early (${left}s needed). No reward. Please watch the full ad again.`, act };
+    }
+    if (AD_VERIFY && !f.monetagOk) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
+    await AdSession.updateOne({ _id: f._id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+    return { msg: expired, act: 'LOG' };
+}
+
+app.post('/api/ad/start', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+    const sg = secGate(u, 'ads');
+    if (sg) return res.status(403).json({ ok: false, ...sg });
+    if (!rl('adstart:' + u.id, 8, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
+    const ua = await secUaCheck(u, req);
+    if (ua === 'BLOCKED' || ua === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(ua) });
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    const now = Date.now();
+    const out = await withLock('adst:' + u.id, async () => {
+        // Ek waqt me sirf ek ad. Pichla ad 15s se pehle wapas = khatam (reopen). 15s guzar gaye = pehle Claim zaroori.
+        const open = await AdSession.findOne({ userId: u.id, status: 'OPEN' }).lean();
+        if (open) {
+            const age = now - open.startedAt;
+            if (age < AD_MIN_WATCH_MS) {
+                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+            } else if (age < AD_TOKEN_TTL_MS) {
+                return { error: 'Please tap Claim on your current ad first.' };
+            } else {
+                await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
+            }
+        }
+        const hourN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 3600e3 } });
+        if (hourN >= AD_MAX_PER_HOUR) return { error: 'Ad limit reached for this hour. Please try again later.' };
+        const dayN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 86400e3 } });
+        if (dayN >= AD_MAX_PER_DAY) return { error: 'Daily ad limit reached. Please come back tomorrow.' };
+        if (u.adLastClaim && now - Number(u.adLastClaim) < AD_NEXT_MIN_MS) {
+            const fa = await secRecord(u.id, 'FAST_AD_CYCLE', AF.W.FAST_AD_CYCLE, { ip: normIp(req.ip), reason: 'next ad opened ' + (now - Number(u.adLastClaim)) + 'ms after claim' });
+            if (fa === 'BLOCKED' || fa === 'RESTRICTED') return { sec: fa };
+        }
+        const token = crypto.randomBytes(16).toString('hex');
+        const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
+        await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
+        // purana adTok field bhi update (compat)
+        await User.updateOne({ id: u.id }, { $set: { adTok: token, adTokAt: Date.now(), adOk: false } });
+        return { token, txId };
+    });
+    if (out.sec) return res.status(403).json({ ok: false, ...secReply(out.sec) });
+    if (out.error) return res.json({ ok: false, error: out.error });
+    res.json({ ok: true, token: out.token, txId: out.txId, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS });
+}));
+
+app.post('/api/ad/claim', auth, wrap(async (req, res) => {
+    const u = req.user;
+    const sg = secGate(u, 'ads');
+    if (sg) return res.status(403).json({ ok: false, ...sg });
+    if (!rl('adclaim:' + u.id, 20, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
+    const ua = await secUaCheck(u, req);
+    if (ua === 'BLOCKED' || ua === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(ua) });
+
+    const bad = AF.badRewardFields(req.body, AD_REWARD / U);
+    if (bad.length) {
+        const act = await secRecord(u.id, 'FAKE_REWARD_FIELD', AF.W.FAKE_REWARD, { ip: normIp(req.ip), reason: 'client sent: ' + bad.join(',') });
+        if (act === 'BLOCKED' || act === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(act) });
+        return res.json({ ok: false, error: 'Invalid request.' });
+    }
+
+    const tok = String(req.body.token || '');
+    if (!tok || tok.length > 64 || !/^[a-f0-9]+$/i.test(tok)) {
+        const act = await secRecord(u.id, 'INVALID_SESSION', AF.W.INVALID_TOKEN, { ip: normIp(req.ip), reason: 'malformed session id' });
+        if (act === 'BLOCKED' || act === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(act) });
+        return res.json({ ok: false, error: 'Invalid ad session.' });
+    }
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    const r = await withLock('adcl:' + u.id, async () => {
+        const now = Date.now();
+        // ATOMIC: session sirf ek baar OPEN -> CLAIMED, sirf 15s ke baad (aur Monetag confirm ho to)
+        const filter = { token: tok, userId: u.id, status: 'OPEN', startedAt: { $lte: now - AD_MIN_WATCH_MS, $gte: now - AD_TOKEN_TTL_MS } };
+        if (AD_VERIFY) filter.monetagOk = true;
+        const s = await AdSession.findOneAndUpdate(filter, { $set: { status: 'CLAIMED', claimedAt: now } }, { new: true });
+        if (!s) return { fail: await adClaimDiagnose(u, tok, now, req) };
+
+        const today = utcDay(now), sameDay = u.adsDay === today;
+        let done;
+        try {
+            done = await User.findOneAndUpdate(
+                { id: u.id },
+                { $set: Object.assign({ adLastClaim: now, adTok: '', adOk: false }, sameDay ? {} : { adsDay: today, adsToday: 1 }),
+                  $inc: Object.assign({ balance: AD_REWARD, adsWatched: 1 }, sameDay ? { adsToday: 1 } : {}) },
+                { new: true }
+            );
+            if (!done) throw new Error('user missing');
+        } catch (e) {
+            await AdSession.updateOne({ _id: s._id, status: 'CLAIMED' }, { $set: { status: 'OPEN', claimedAt: 0 } }).catch(() => {});
+            throw e;
+        }
+        return { s, done, now };
+    });
+
+    if (r.fail) {
+        if (r.fail.act === 'BLOCKED' || r.fail.act === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(r.fail.act) });
+        return res.json({ ok: false, error: r.fail.msg });
+    }
+    const { s, done } = r;
+
+    // Machine-like timing (auto-clicker): claim latency hamesha ek jaisi ho to signal
+    try {
+        const lat = r.now - s.startedAt - AD_MIN_WATCH_MS;
+        const e = claimLat.get(u.id) || { t: 0, arr: [] };
+        e.t = Date.now(); e.arr.push(lat); if (e.arr.length > 12) e.arr.shift();
+        claimLat.set(u.id, e);
+        if (AF.timingLooksMachine(e.arr)) {
+            e.arr = [];
+            secRecord(u.id, 'MACHINE_TIMING', AF.W.MACHINE_TIMING, { sessionId: s.token.slice(0, 8), txId: s.txId, ip: normIp(req.ip), reason: 'constant claim latency (auto-clicker)' });
+        }
+    } catch (e2) { console.log('timing check error (ignored):', e2.message); }
+
+    logTx(u.id, 'ad', 'zex', AD_REWARD);
+    res.json({ ok: true, data: await userView(done), reward: AD_REWARD / U, rewardZex: AD_REWARD / U, txId: s.txId });
+}));
+
+// ---------- YOUTUBE TASKS (Open -> Submit -> Claim) ----------
+async function ytSubmit(req, res) {
+    const u = req.user;
+    const taskId = String(req.body.taskId || '');
+    if (!YT_TASKS.includes(taskId)) return res.json({ ok: false, error: 'Invalid task' });
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+    if (u.tasks && u.tasks[taskId]) return res.json({ ok: false, error: 'Task already claimed.' });
+
+    const existing = await PendingClaim.findOne({ userId: u.id });
+    if (existing) {
+        if (existing.task === taskId) return res.json({ ok: true, alreadySubmitted: true, data: await userView(u) });
+        return res.json({ ok: false, error: 'Please claim your pending reward first.', data: await userView(u) });
+    }
+    try { await PendingClaim.create({ userId: u.id, task: taskId, createdAt: Date.now() }); }
+    catch (e) { return res.json({ ok: false, error: 'Please claim your pending reward first.' }); }
+    res.json({ ok: true, data: await userView(u) });
+}
+async function ytClaim(req, res) {
+    const u = req.user;
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    const pending = await PendingClaim.findOne({ userId: u.id });
+    if (!pending) return res.json({ ok: false, error: 'Submit the task first' });
+    const wait = pending.createdAt + YT_CLAIM_DELAY - Date.now();
+    if (wait > 0) return res.json({ ok: false, error: `Please wait ${Math.ceil(wait / 1000)}s and try again.` });
+
+    const pr = await PendingClaim.findOneAndDelete({ userId: u.id, task: pending.task });
+    if (!pr) return res.json({ ok: false, error: 'Submit the task first' });
+
+    const key = `tasks.${pr.task}`;
+    const done = await User.findOneAndUpdate(
+        { id: u.id, [key]: { $ne: true } },
+        { $set: { [key]: true }, $inc: { balance: TASK_REWARD } },
+        { new: true }
+    );
+    if (!done) return res.json({ ok: false, error: 'Task already claimed.' });
+    logTx(u.id, 'task', 'zex', TASK_REWARD);
+    res.json({ ok: true, data: await userView(done) });
+}
+app.post('/api/yt/submit', auth, wrap(ytSubmit));
+app.post('/api/yt/claim', auth, wrap(ytClaim));
+
+// ---------- CONVERT ($GOLD -> USDT / BNB / SHIB / BabyDoge) ----------
+// Server apni live price snapshot se calculate karta hai. Atomic: -GOLD, +coin.
+app.post('/api/convert', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (!rl('cv:' + u.id, 20, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+
+    const c = String(req.body.coin || '');
+    if (!WD_COINS.includes(c)) return res.json({ ok: false, error: 'Invalid coin' });
+    if (!coinPxOk(c)) return res.json({ ok: false, error: 'Live price unavailable. Please try again.' });
+
+    const zMicro = Math.floor(Number(req.body.zex) * 100 + 1e-9) * 10000;     // 2 decimal tak
+    if (!Number.isFinite(zMicro) || zMicro <= 0) return res.json({ ok: false, error: 'Enter a valid $GOLD amount' });
+
+    const q = req.body.quote;
+    if (q && Number(q.coin) > 0 && Math.abs(Number(q.coin) - PX[c]) / PX[c] > 0.02) {
+        return res.json({ ok: false, error: 'Price changed. Please try again.' });
+    }
+
+    const amt = c === 'babydoge' ? zMicro : Math.floor(zMicro * PX.babydoge / PX[c]);
+    if (!(amt > 0)) return res.json({ ok: false, error: 'Amount too small' });
+
+    const done = await User.findOneAndUpdate(
+        { id: u.id, balance: { $gte: zMicro } },
+        { $inc: { balance: -zMicro, ['bal.' + c]: amt } },
+        { new: true }
+    );
+    if (!done) return res.json({ ok: false, error: 'Insufficient $GOLD balance' });
+
+    logTx(u.id, 'convert', 'zex', zMicro, { dir: 'out', from: { coin: 'zex', amount: zMicro }, to: { coin: c, amount: amt } });
+    res.json({ ok: true, result: { zex: zMicro / U, coin: c, amount: amt / U }, data: await userView(done) });
+}));
+
+// ---------- WITHDRAW (user coin select karta hai; usi coin ka balance + address) ----------
+const adminButtons = reqId => ({ inline_keyboard: [[{ text: '✅ Approve', callback_data: `approve_${reqId}` }, { text: '❌ Reject', callback_data: `reject_${reqId}` }]] });
+
+async function notifyAdminRequest(reqId, user, coin, amt, address) {
+    let st = '';
+    try { st = '\n' + statsLine(await userStats(user.id)); } catch (e) { console.log('userStats error:', e.message); }
+    await sendMsg(ADMIN_ID,
+        `📤 <b>New Withdraw Request</b>\n\n` +
+        `👤 User: <b>${esc(user.username || 'User')}</b>\n` +
+        `🆔 User ID: <code>${esc(user.id)}</code>\n` +
+        `🪙 Coin: <b>${COINS[coin].sym}</b>\n` +
+        `💰 Amount: <b>${fmtC(amt, coin)} ${COINS[coin].sym}</b>\n` +
+        `🌐 Network: ${COINS[coin].net}\n` +
+        `🏦 Address: <code>${esc(address)}</code>` + st,
+        adminButtons(reqId)
+    );
+}
+
+// Group post: withdraw request (pending) ya paid
+function groupPost(kind, pr, username, txHash) {
+    const paid = kind === 'paid';
+    return sendMsg(PAYMENT_GROUP.id,
+        (paid ? `🎉 <b>New Withdrawal Paid Successfully!</b> ✅` : `📤 <b>New Withdrawal Request</b>`) + `\n\n` +
+        `👤 User: <b>${esc(username || 'User')}</b>\n` +
+        `🆔 ID: <code>${esc(pr.userId)}</code>\n` +
+        `🪙 Currency: <b>${COINS[pr.coin].sym}</b>\n` +
+        `💰 Amount: <b>${fmtC(pr.amount, pr.coin)} ${COINS[pr.coin].sym}</b>\n` +
+        `🌐 Network: ${COINS[pr.coin].net}\n` +
+        `🏦 Wallet: <code>${esc(pr.address)}</code>\n` +
+        (paid && txHash ? `🧾 BSC Hash: <code>${esc(txHash)}</code>\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
+        (paid ? `🟢 Status: <b>PAID</b> 💰✅` : `⏳ Status: <b>Pending</b>`) +
+        `\n\n🚀 Earn free ${COIN} with @${BOT_USERNAME} 🪙`,
+        { inline_keyboard: [
+            [{ text: '🪙 Join $GOLD Coin', url: `https://t.me/${BOT_USERNAME}` }],
+            [{ text: '🎁 Earn More', url: 'https://t.me/BabydogeTapfiTg_Bot' }]
+        ] }
+    ).then(r => { if (!r.ok) console.log('Group post failed:', r.description || ''); return r; });
+}
+
+app.post('/api/withdraw', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (!rl('wd:' + u.id, 5, 60000)) return res.json({ ok: false, error: 'Too many attempts. Please wait a minute.' });
+
+    const coin = String(req.body.coin || '');
+    if (!WD_COINS.includes(coin)) return res.json({ ok: false, error: 'Invalid coin' });
+    const amt = toMicro(req.body.amount);
+    const address = String(req.body.address || '').trim();
+
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+    if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return res.json({ ok: false, error: 'Invalid wallet address' });
+
+    const mn = minWdMicro(coin);
+    if (!mn) return res.json({ ok: false, error: 'Live price unavailable. Please try again.' });
+    if (!Number.isFinite(amt) || amt < mn) return res.json({ ok: false, error: `Minimum withdrawal is ${fmtC(mn, coin)} ${COINS[coin].sym}` });
+
+    const prog = await wdProgress(u);
+    const need = wdNeed(prog.first);
+    if (prog.refs < need.refs) return res.json({ ok: false, error: `You need ${need.refs} verified referrals for your first withdrawal. You have ${prog.refs}.` });
+    if (prog.ads < need.ads) return res.json({ ok: false, error: `Watch ${need.ads} ${prog.first ? '' : 'new '}ads before this withdrawal. You watched ${prog.ads}.` });
+
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    if (u.secStatus === 'SECURITY_BLOCKED') return res.status(403).json({ ok: false, code: 'SECURITY_BLOCKED', error: 'Your account is blocked for security reasons. Withdrawals are paused until admin review.' });
+    if (getBal(u, coin) < amt) return res.json({ ok: false, error: `Insufficient ${COINS[coin].sym} balance` });
+
+    try { await User.updateOne({ id: u.id }, { $set: { wallet: address.toLowerCase() } }); } catch (e) { /* ignore */ }
+
+    const reqId = 'wd_' + crypto.randomBytes(6).toString('hex');
+    try { await PendingRequest.create({ reqId, userId: u.id, coin, amount: amt, address }); }
+    catch (e) { return res.json({ ok: false, error: 'You already have a pending withdrawal request.' }); }
+
+    const f = balField(coin);
+    let upd;
+    try {
+        upd = await User.findOneAndUpdate(
+            { id: u.id, [f]: { $gte: amt } },
+            {
+                $inc: { [f]: -amt },
+                $push: { withdrawals: { $each: [{ id: reqId, coin, amount: fromMicro(amt), address, status: 'PENDING', date: new Date().toISOString(), refIds: prog.refIds, adsAt: prog.totalAds }], $position: 0 } }
+            },
+            { new: true }
+        );
+    } catch (e) {
+        await PendingRequest.deleteOne({ reqId });
+        throw e;
+    }
+    if (!upd) {
+        await PendingRequest.deleteOne({ reqId });
+        return res.json({ ok: false, error: `Insufficient ${COINS[coin].sym} balance` });
+    }
+
+    await logTx(u.id, 'withdraw', coin, amt, { dir: 'out', status: 'PENDING', reqId });
+    const view = await userView(upd);
+    res.json({ ok: true, data: view });
+
+    notifyAdminRequest(reqId, u, coin, amt, address).catch(e => console.log('notifyAdminRequest error:', e.message));
+    if (POST_ON_REQUEST) groupPost('request', { userId: u.id, coin, amount: amt, address }, u.username).catch(() => {});
+}));
+
+// ---------- WITHDRAW RESOLVE ----------
+async function markPaid(pr, txHash) {
+    const set = { 'withdrawals.$[w].status': 'PAID' };
+    if (txHash) set['withdrawals.$[w].tx'] = txHash;
+    const paidUser = await User.findOneAndUpdate(
+        { id: pr.userId },
+        { $set: set },
+        { arrayFilters: [{ 'w.id': pr.reqId }], new: true }
+    );
+    await Tx.updateOne({ reqId: pr.reqId }, { $set: { status: 'PAID' } }).catch(() => {});
+    sendMsg(pr.userId, `✅ Your withdrawal of <b>${fmtC(pr.amount, pr.coin)} ${COINS[pr.coin].sym}</b> has been paid!` +
+        (txHash ? `\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View transaction</a>` : ''));
+    groupPost('paid', pr, paidUser && paidUser.username, txHash);
+}
+
+async function resolveWithdraw(reqId, approve) {
+    const pr = await PendingRequest.findOneAndDelete({ reqId: String(reqId) });
+    if (!pr) return { ok: false, message: 'Request already handled / not found' };
+    const coin = COINS[pr.coin] ? pr.coin : 'babydoge';
+    const full = { reqId: String(reqId), userId: pr.userId, coin, amount: pr.amount, address: pr.address };
+
+    if (approve) {
+        // Manual system: admin pehle khud payment bhejta hai, phir Approve dabata hai
+        await markPaid(full, null);
+    } else {
+        await User.updateOne(
+            { id: pr.userId },
+            { $set: { 'withdrawals.$[w].status': 'DECLINED' }, $inc: { [balField(coin)]: pr.amount } },
+            { arrayFilters: [{ 'w.id': String(reqId) }] }
+        );
+        await Tx.updateOne({ reqId: String(reqId) }, { $set: { status: 'DECLINED' } }).catch(() => {});
+        logTx(pr.userId, 'refund', coin, pr.amount);
+        sendMsg(pr.userId, `❌ Your withdrawal of <b>${fmtC(pr.amount, coin)} ${COINS[coin].sym}</b> was declined and the amount was refunded.`);
+    }
+    return { ok: true, pr: full };
+}
+
+// ---------- TELEGRAM WEBHOOK ----------
+app.post('/api/webhook', async (req, res) => {
+    if (req.headers['x-telegram-bot-api-secret-token'] !== WEBHOOK_SECRET) return res.sendStatus(403);
+    res.sendStatus(200);
+    try {
+        const update = req.body;
+        if (update.message && update.message.text !== undefined) {
+            const msg = update.message;
+            const chatId = String(msg.chat.id);
+            const text = msg.text || '';
+            if (msg.chat.type !== 'private') return;
+
+            const known = await User.findOne({ id: chatId });
+            if (known && known.isBanned) return sendMsg(chatId, '⚠️ <b>Access Denied:</b> Your account has been banned.');
+
+            if (text.startsWith('/start')) {
+                const m = text.match(/^\/start(?:@\w+)?\s+(?:ref_?)?(\d{1,20})\s*$/i);
+                let referrer = m ? m[1] : null;
+                if (referrer === chatId) referrer = null;
+                if (referrer && !(await User.exists({ id: referrer }))) {
+                    console.log('Referral: referrer not found in DB', referrer);
+                    referrer = null;
+                }
+                const name = displayName(msg.from);
+                let user;
+                try {
+                    user = await User.findOneAndUpdate({ id: chatId }, { $set: { username: name } },
+                        { upsert: true, new: true, setDefaultsOnInsert: true });
+                } catch (e) {
+                    if (e && e.code === 11000) user = await User.findOneAndUpdate({ id: chatId }, { $set: { username: name } }, { new: true });
+                    else throw e;
+                }
+                if (referrer && user && !user.referredBy && !user.isVerified) {
+                    await User.updateOne({ id: chatId, referredBy: null }, { $set: { referredBy: referrer } });
+                    console.log(`Referral linked: ${chatId} <- ${referrer}`);
+                }
+                const kb = [
+                    [{ text: '📢 Official Updates Channel', url: CHANNEL_UPDATES.url }],
+                    [{ text: '💬 Payments Group', url: PAYMENT_GROUP.url }]
+                ];
+                await sendWelcome(chatId, { inline_keyboard: kb });
+            } else if (text === '/admin' && chatId === ADMIN_ID) {
+                await sendMsg(chatId, '👑 <b>$GOLD COIN Admin</b>',
+                    PUBLIC_URL ? { inline_keyboard: [[{ text: '🔐 Admin Login Panel', url: `${PUBLIC_URL}/admin/login` }]] } : undefined);
+            }
+        } else if (update.callback_query) {
+            const q = update.callback_query;
+            const chatId = String(q.message.chat.id);
+            const data = q.data || '';
+            const m = data.match(/^(approve|reject)_(wd_[a-f0-9]+)$/);
+            if (!m) return;
+            if (chatId !== ADMIN_ID) return tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Unauthorized!' });
+
+            const approve = m[1] === 'approve';
+            const r = await resolveWithdraw(m[2], approve);
+            if (!r.ok) return tg('answerCallbackQuery', { callback_query_id: q.id, text: String(r.message || 'Already handled!').slice(0, 190), show_alert: true });
+
+            tg('editMessageText', {
+                chat_id: chatId,
+                message_id: q.message.message_id,
+                parse_mode: 'HTML',
+                text: `${approve ? '✅ <b>Approved</b>' : '❌ <b>Rejected</b>'}\nUser ID: ${esc(r.pr.userId)}\nAmount: ${fmtC(r.pr.amount, r.pr.coin)} ${COINS[r.pr.coin].sym}`
+            });
+            tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Done!' });
+        }
+    } catch (e) {
+        console.log('Webhook error:', e);
+    }
+});
+
+// ---------- ADMIN PANEL ----------
+const sessions = new Map();
+const attempts = new Map();
+const parseCookies = h => Object.fromEntries(
+    (h || '').split(';').map(c => c.trim().split('=')).filter(p => p[0]).map(p => [p[0], decodeURIComponent(p.slice(1).join('='))])
+);
+const safeEq = (a, b) => {
+    const x = crypto.createHash('sha256').update(String(a)).digest();
+    const y = crypto.createHash('sha256').update(String(b)).digest();
+    return crypto.timingSafeEqual(x, y);
+};
+
+// ADMIN 2FA (TOTP)
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32decode(str) {
+    let bits = '';
+    for (const c of str) { const i = B32.indexOf(c); if (i < 0) return null; bits += i.toString(2).padStart(5, '0'); }
+    const bytes = [];
+    for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+    return Buffer.from(bytes);
+}
+function b32encode(buf) {
+    let bits = '', out = '';
+    for (const b of buf) bits += b.toString(2).padStart(8, '0');
+    for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)];
+    return out;
+}
+function totpAt(key, step) {
+    const buf = Buffer.alloc(8);
+    buf.writeBigUInt64BE(BigInt(step));
+    const h = crypto.createHmac('sha1', key).update(buf).digest();
+    const o = h[h.length - 1] & 15;
+    const n = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+    return String(n % 1000000).padStart(6, '0');
+}
+const ADMIN_TOTP_SECRET = (process.env.ADMIN_TOTP_SECRET || '').replace(/[\s=-]/g, '').toUpperCase();
+if (ADMIN_TOTP_SECRET && !(b32decode(ADMIN_TOTP_SECRET) || []).length) {
+    console.error('❌ ADMIN_TOTP_SECRET invalid (base32 A-Z, 2-7 hona chahiye).');
+    process.exit(1);
+}
+const TOTP_ON = !!ADMIN_TOTP_SECRET;
+const setupSecret = b32encode(crypto.randomBytes(20));
+let lastTotpStep = 0;
+function verifyTotp(secret, code) {
+    const key = b32decode(secret);
+    code = String(code || '').replace(/\s/g, '');
+    if (!key || !key.length || !/^\d{6}$/.test(code)) return false;
+    const cur = Math.floor(Date.now() / 30000);
+    for (let d = -1; d <= 1; d++) {
+        const st = cur + d;
+        if (st > lastTotpStep && safeEq(totpAt(key, st), code)) { lastTotpStep = st; return true; }
+    }
+    return false;
+}
+
+function checkAdmin(req, res, next) {
+    const t = parseCookies(req.headers.cookie).admin_session;
+    if (t && sessions.has(t) && sessions.get(t) > Date.now()) return next();
+    if (req.method === 'GET') return res.redirect('/admin/login');
+    return res.status(401).json({ ok: false, message: 'Not logged in' });
+}
+
+app.get('/admin/login', (req, res) => {
+    res.send(`<!DOCTYPE html><html><head><title>Admin Login</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}.c{background:#0c121d;border:1px solid #1d2a40;padding:30px;border-radius:16px;width:90%;max-width:360px;text-align:center}h2{color:#f7b928}input{width:100%;padding:12px;margin-bottom:12px;background:#05080f;border:1px solid #2a3a55;color:#fff;border-radius:8px}button{width:100%;padding:12px;background:#f7b928;color:#241700;font-weight:bold;border:none;border-radius:8px;cursor:pointer}</style></head>
+<body><div class="c"><h2>🔐 $GOLD COIN Admin</h2><form action="/admin/login" method="POST"><input name="username" placeholder="Username" required><input type="password" name="password" placeholder="Password" required>${TOTP_ON ? '<input name="code" placeholder="2FA Code (6 digits)" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>' : ''}<button>Login</button></form></div></body></html>`);
+});
+
+app.post('/admin/login', (req, res) => {
+    const ip = req.ip;
+    const a = attempts.get(ip) || { n: 0, t: Date.now() };
+    if (Date.now() - a.t > 15 * 60 * 1000) { a.n = 0; a.t = Date.now(); }
+    if (a.n >= 5) return res.status(429).send('Too many attempts. Try again in 15 minutes.');
+
+    const { username = '', password = '', code = '' } = req.body;
+    const passOk = safeEq(username, ADMIN_USERNAME) & safeEq(password, ADMIN_PASSWORD);
+    const codeOk = !TOTP_ON || verifyTotp(ADMIN_TOTP_SECRET, code);
+    if (passOk && codeOk) {
+        attempts.delete(ip);
+        const token = crypto.randomBytes(32).toString('hex');
+        sessions.set(token, Date.now() + 24 * 3600 * 1000);
+        res.setHeader('Set-Cookie',
+            `admin_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${PUBLIC_URL.startsWith('https') ? '; Secure' : ''}`);
+        return res.redirect('/admin/dashboard');
+    }
+    a.n++;
+    attempts.set(ip, a);
+    res.send(`<script>alert('Invalid Credentials!');location.href='/admin/login'</script>`);
+});
+
+app.get('/admin/2fa-setup', checkAdmin, (req, res) => {
+    const label = encodeURIComponent('GOLD COIN Admin');
+    const uri = `otpauth://totp/${label}?secret=${setupSecret}&issuer=${label}&digits=6&period=30`;
+    const body = TOTP_ON
+        ? `<h2>✅ 2FA is ON</h2><p>Login par ab password ke saath authenticator ka 6-digit code lagta hai.</p>`
+        : `<h2>🔐 2FA Setup</h2>
+<p><b>Step 1:</b> Google Authenticator / Authy me "Enter setup key" chuno aur ye key daalo (Time based):</p>
+<p><code style="font-size:16px;word-break:break-all">${setupSecret}</code></p>
+<p>Ya phone par ye link tap karo: <a href="${uri}">Open in Authenticator</a></p>
+<p><b>Step 2:</b> Render → Environment me variable banao:<br><code>ADMIN_TOTP_SECRET</code> = <code>${setupSecret}</code></p>
+<p><b>Step 3:</b> Redeploy karo. Uske baad login par 2FA code maanga jayega.</p>
+<p style="color:#f59e0b">Dhyan: Step 2 karne se pehle ye page band na karo, nahi to key badal jayegi.</p>`;
+    res.send(`<!DOCTYPE html><html><head><title>2FA Setup</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>body{background:#05080f;color:#f3f4f6;font-family:'Segoe UI',sans-serif;padding:20px;line-height:1.6}h2{color:#f7b928}code{background:#0c121d;padding:3px 6px;border-radius:6px;color:#f7b928}a{color:#f7b928}</style></head>
+<body>${body}<p><a href="/admin/dashboard">← Back to dashboard</a></p></body></html>`);
+});
+
+app.get('/admin/logout', (req, res) => {
+    const t = parseCookies(req.headers.cookie).admin_session;
+    if (t) sessions.delete(t);
+    res.setHeader('Set-Cookie', 'admin_session=; Path=/; HttpOnly; Max-Age=0');
+    res.redirect('/admin/login');
+});
+
+app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
+    const [totalUsers, verified, pending, agg, paidAgg] = await Promise.all([
+        User.countDocuments(),
+        User.countDocuments({ isVerified: true }),
+        PendingRequest.find({}).sort({ _id: -1 }),
+        User.aggregate([{ $group: {
+            _id: null,
+            zex: { $sum: '$balance' },
+            usdt: { $sum: '$bal.usdt' },
+            bnb: { $sum: '$bal.bnb' },
+            shib: { $sum: '$bal.shib' },
+            babydoge: { $sum: '$bal.babydoge' },
+            ads: { $sum: '$adsWatched' }
+        } }]),
+        User.aggregate([
+            { $unwind: '$withdrawals' },
+            { $match: { 'withdrawals.status': 'PAID' } },
+            { $group: { _id: '$withdrawals.coin', total: { $sum: '$withdrawals.amount' }, n: { $sum: 1 } } }
+        ])
+    ]);
+    const s = agg[0] || { zex: 0, usdt: 0, bnb: 0, shib: 0, babydoge: 0, ads: 0 };
+    const totalAds = Number(s.ads) || 0;
+    const paidBy = {};
+    paidAgg.forEach(p => { paidBy[COINS[p._id] ? p._id : 'babydoge'] = p; });
+
+    const whi = await tg('getWebhookInfo', {});
+    const wh = whi.ok ? whi.result : {};
+    const q = String(req.query.search || '').trim().slice(0, 64);
+    const found = q ? await User.findOne({ $or: [{ id: q }, { username: q.startsWith('@') ? q : '@' + q }] }) : null;
+
+    const pStats = await Promise.all(pending.map(r =>
+        userStats(r.userId).catch(() => ({ refs: 0, ads: 0, paidCount: 0, by: {} }))
+    ));
+    const pRisk = await Promise.all(pending.map(r => withdrawRisk(r.userId, r.address).catch(() => ({ level: 'LOW', flags: [], ads24h: 0 }))));
+    const cs = c => (COINS[c] ? COINS[c].sym : c);
+
+    const pNames = await User.find({ id: { $in: pending.map(r => r.userId) } }, { id: 1, username: 1 }).lean();
+    const nameOf = new Map(pNames.map(x => [x.id, x.username]));
+    const reqRows = pending.map((r, i) => `<tr><td><b>${esc(nameOf.get(r.userId) || 'User')}</b><br><code>${esc(r.userId)}</code></td><td><b>${esc(cs(r.coin))}</b></td><td><b>${fmtC(r.amount, r.coin)}</b></td><td>${pStats[i].refs}</td><td>${pStats[i].ads}</td><td>${esc(paidText(pStats[i].by))} (${pStats[i].paidCount})</td><td><code>${esc(r.address)}</code></td><td>${riskCell(pRisk[i])}</td>
+<td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.reqId)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.reqId)}">Reject</button> <button class="b r" data-act="blk" data-uid="${esc(r.userId)}">Block</button></td></tr>`).join('');
+
+    let userBox = '';
+    if (found) {
+        const ts = tapState(found);
+        const fs = await userStats(found.id).catch(() => ({ refs: 0, by: {} }));
+        userBox = `<div class="box">
+<p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
+<p>💰 $GOLD: <b>${fmtC(found.balance, 'zex')}</b> | USDT: <b>${fmtC(found.bal && found.bal.usdt, 'usdt')}</b> | BNB: <b>${fmtC(found.bal && found.bal.bnb, 'bnb')}</b> | SHIB: <b>${fmtC(found.bal && found.bal.shib, 'shib')}</b> | BabyDoge: <b>${fmtC(found.bal && found.bal.babydoge, 'babydoge')}</b></p>
+<p>📤 Total Withdrawn: <b>${esc(paidText(fs.by))}</b></p>
+<p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | 👥 Referrals (verified): ${fs.refs} | Referred by: ${esc(found.referredBy || 'Direct')} | Ref credited: ${found.refCredited ? 'Yes' : 'No'} | Device allowed: ${found.deviceOk ? 'Yes' : 'No'}</p>
+<p>👆 Today's lines: ${ts.done} / ${ROUNDS_PER_DAY} | 🎬 Ads watched: ${Number(found.adsWatched) || 0} | 📅 Check-in day: ${Number(found.ckDay) || 0}/7 | 🏦 Last wallet: <code>${esc(found.wallet || 'not linked')}</code></p>
+<p>🛡 Security: <b>${esc(found.secStatus || 'OK')}</b>${found.secReason ? ' (' + esc(found.secReason) + ')' : ''} | Review flag: ${found.secReview ? 'Yes' : 'No'}</p>
+<div class="row"><select id="coin"><option value="zex">$GOLD</option><option value="usdt">USDT</option><option value="bnb">BNB</option><option value="shib">SHIB</option><option value="babydoge">BabyDoge</option></select><input type="number" step="any" id="amt" placeholder="Amount">
+<button class="b g" data-act="bal" data-do="add" data-uid="${esc(found.id)}">+ Add</button>
+<button class="b r" data-act="bal" data-do="cut" data-uid="${esc(found.id)}">- Cut</button>
+<button class="b r" data-act="ban" data-do="ban" data-uid="${esc(found.id)}">Ban</button>
+<button class="b g" data-act="ban" data-do="unban" data-uid="${esc(found.id)}">Unban</button>
+<button class="b" data-act="dev" data-uid="${esc(found.id)}">Reset Device</button>
+<button class="b" data-act="wal" data-uid="${esc(found.id)}">Reset Wallet</button>
+<button class="b g" data-act="allowdev" data-uid="${esc(found.id)}">Allow Device</button>
+<button class="b g" data-act="cref" data-uid="${esc(found.id)}">Credit Referral</button></div>
+<div class="row"><input id="smsg" placeholder="Message to this user"><button class="b" data-act="msg" data-uid="${esc(found.id)}">Send</button></div></div>`;
+    } else if (q) {
+        userBox = '<p style="color:#ef4444">User not found!</p>';
+    }
+
+    const pxLine = pxFresh()
+        ? `Live price (${esc(PX.src)}): BabyDoge $${PX.babydoge} | SHIB $${PX.shib} | USDT $${PX.usdt} | BNB ${PX.bnb > 0 ? '$' + PX.bnb : '<span style="color:#ef4444">N/A</span>'} | ${Math.round((Date.now() - PX.at) / 1000)}s ago`
+        : '<span style="color:#ef4444">Live price NOT available (convert / withdraw band)</span>';
+
+    res.send(`<!DOCTYPE html><html><head><title>$GOLD COIN Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#f7b928;font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.lo{background:#ef4444;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:18px;font-weight:bold;color:#f7b928;margin-top:6px;word-break:break-all}
+.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#f7b928;margin:0 0 10px;font-size:15px}
+input,textarea,select{background:#05080f;border:1px solid #2a3a55;color:#fff;padding:10px;border-radius:8px;width:100%;font-size:14px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input,.row select{flex:1;min-width:110px}
+.b{background:#f7b928;color:#241700;border:none;font-weight:bold;padding:9px 14px;border-radius:8px;cursor:pointer}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}.box{background:#05080f;padding:12px;border-radius:8px;border:1px solid #1d2a40;margin-top:10px;font-size:13px;line-height:1.8}</style></head><body>
+<div class="top"><h1>👑 $GOLD COIN Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410;margin-right:6px" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410;margin-right:6px" href="/admin/security">🛡 Security</a><a class="lo" href="/admin/logout">Logout</a></span></div>
+<p style="font-size:12px;margin-bottom:6px">${TOTP_ON ? '🔒 2FA: <b>ON</b>' : '⚠️ 2FA: <b style="color:#f59e0b">OFF</b> - <a href="/admin/2fa-setup" style="color:#f7b928">Enable now</a>'}</p>
+<p style="font-size:12px;color:#7e8ba3;margin-bottom:6px;word-break:break-all">Withdrawals: <b>Manual</b> (pehle payment bhejo, phir Approve dabao) | Group posts: <b>${esc(PAYMENT_GROUP.id)}</b> (${POST_ON_REQUEST ? 'request + paid' : 'sirf paid'})</p>
+<p style="font-size:12px;color:#7e8ba3;margin-bottom:6px;word-break:break-all">${pxLine}</p>
+<p style="font-size:12px;color:#7e8ba3;margin-bottom:12px;word-break:break-all">Webhook: <code>${esc(wh.url || 'NOT SET')}</code> | Pending: ${esc(wh.pending_update_count || 0)}${wh.last_error_message ? ' | <span style="color:#ef4444">Last error: ' + esc(wh.last_error_message) + '</span>' : ''} | Server: ${esc(PUBLIC_URL || 'PUBLIC_URL not set')} | Bot: @${esc(BOT_USERNAME)}</p>
+<div class="grid">
+<div class="st"><small>Total Users</small><div>${totalUsers}</div></div>
+<div class="st"><small>Verified Users</small><div>${verified}</div></div>
+<div class="st"><small>Pending Requests</small><div>${pending.length}</div></div>
+<div class="st"><small>🎬 Total Ads Watched</small><div>${totalAds.toLocaleString('en-US')}</div></div></div>
+<div class="card"><h3>💰 Users' Balances (by coin)</h3>
+<table><tr><th>Coin</th><th>Users' Balance</th><th>Paid Out</th><th>Paid #</th></tr>
+<tr><td>$GOLD</td><td><b>${fmtC(s.zex, 'zex')}</b></td><td>-</td><td>-</td></tr>
+${WD_COINS.map(c => `<tr><td>${COINS[c].sym}</td><td><b>${fmtC(s[c], c)}</b></td><td><b>${paidBy[c] ? Number(paidBy[c].total).toLocaleString('en-US', { maximumFractionDigits: COINS[c].dp }) : 0}</b></td><td>${paidBy[c] ? paidBy[c].n : 0}</td></tr>`).join('')}
+</table></div>
+<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve All (${pending.length})</button><table><tr><th>User ID</th><th>Coin</th><th>Amount</th><th>Verified Refs</th><th>Ads</th><th>Total Withdrawn (paid #)</th><th>Wallet (BEP-20)</th><th>Risk</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
+<div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Missed referrals (user verified but referrer got no bonus) ko ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
+<div class="card"><h3>🧹 Channel Sweep</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:8px">Jo verified users channel chhod chuke hain unhe unverify karta hai. Auto har 12 ghante.</p><p style="font-size:12px;margin-bottom:10px">${sweepText()}</p><button class="b g" style="width:100%" data-act="sweep">Re-check all verified users now</button></div>
+<div class="card"><h3>📢 Broadcast</h3><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
+<script>
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();alert(d.message||'Done');return d}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;let d;
+if(a==='req')d=await post('/admin/action',{reqId:b.dataset.id,action:b.dataset.do});
+else if(a==='bal'){const amount=document.getElementById('amt').value;const coin=document.getElementById('coin').value;if(!amount)return alert('Enter amount');d=await post('/admin/balance',{userId:b.dataset.uid,amount,coin,action:b.dataset.do})}
+else if(a==='ban')d=await post('/admin/ban',{userId:b.dataset.uid,action:b.dataset.do});
+else if(a==='blk'){if(!confirm('Is user ko bot se bilkul block karna hai? (app + bot start band)'))return;d=await post('/admin/ads-list/block',{userId:b.dataset.uid,action:'block'})}
+else if(a==='dev'){if(!confirm('Reset device lock for this user?'))return;d=await post('/admin/resetdevice',{userId:b.dataset.uid})}
+else if(a==='wal'){if(!confirm('Unlink wallet for this user?'))return;d=await post('/admin/resetwallet',{userId:b.dataset.uid})}
+else if(a==='apprall'){if(!confirm('Approve ALL pending requests? Pehle sab payments bhej do.'))return;d=await post('/admin/approveall',{})}
+else if(a==='rep'){if(!confirm('Repair all missed referrals?'))return;d=await post('/admin/repairrefs',{})}
+else if(a==='sweep'){if(!confirm('Sab verified users ko channel ke liye live check karna hai?'))return;d=await post('/admin/sweep',{})}
+else if(a==='cref'){d=await post('/admin/creditref',{userId:b.dataset.uid})}
+else if(a==='allowdev'){if(!confirm('Allow this user (skip fingerprint/IP matching)?'))return;d=await post('/admin/allowdevice',{userId:b.dataset.uid})}
+else if(a==='msg'){const message=document.getElementById('smsg').value;if(!message)return;d=await post('/admin/msg',{userId:b.dataset.uid,message})}
+else if(a==='bc'){const message=document.getElementById('bc').value;if(!message)return;if(!confirm('Send to all users?'))return;d=await post('/admin/broadcast',{message})}
+if(a!=='msg'&&a!=='bc')location.reload()});
+</script></body></html>`);
+}));
+
+app.post('/admin/approveall', checkAdmin, wrap(async (req, res) => {
+    const list = await PendingRequest.find({}, { reqId: 1 }).sort({ _id: 1 }).lean();
+    if (!list.length) return res.json({ ok: false, message: 'No pending requests.' });
+    res.json({ ok: true, message: `Approving ${list.length} request(s) in background. Refresh in a minute.` });
+    for (const p of list) {
+        try { await resolveWithdraw(p.reqId, true); }
+        catch (e) { console.log('approveall error', p.reqId, e.message); }
+        await sleep(3200);
+    }
+}));
+
+app.post('/admin/action', checkAdmin, wrap(async (req, res) => {
+    const { reqId, action } = req.body;
+    if (!['approve', 'reject'].includes(action)) return res.json({ ok: false, message: 'Invalid action' });
+    const r = await resolveWithdraw(reqId, action === 'approve');
+    if (!r.ok) return res.json({ ok: false, message: r.message });
+    res.json({ ok: true, message: `Request ${action}d!` });
+}));
+
+app.post('/admin/balance', checkAdmin, wrap(async (req, res) => {
+    const { userId, action } = req.body;
+    const coin = String(req.body.coin || 'zex');
+    if (!COINS[coin]) return res.json({ ok: false, message: 'Invalid coin' });
+    const amt = toMicro(req.body.amount);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > 1e9 * U) return res.json({ ok: false, message: 'Invalid amount' });
+
+    const f = balField(coin);
+    let u;
+    if (action === 'add') {
+        u = await User.findOneAndUpdate({ id: String(userId) }, { $inc: { [f]: amt } }, { new: true });
+    } else {
+        u = await User.findOneAndUpdate({ id: String(userId), [f]: { $gte: amt } }, { $inc: { [f]: -amt } }, { new: true });
+    }
+    if (!u) return res.json({ ok: false, message: 'User not found or balance too low' });
+    logTx(u.id, 'admin', coin, amt, { dir: action === 'add' ? 'in' : 'out' });
+
+    sendMsg(u.id, action === 'add'
+        ? `🎁 Admin added +${fmtC(amt, coin)} ${COINS[coin].sym} to your balance!`
+        : `⚠️ Admin deducted ${fmtC(amt, coin)} ${COINS[coin].sym} from your balance.`);
+    res.json({ ok: true, message: `Done. New ${COINS[coin].sym} balance: ${fmtC(getBal(u, coin), coin)}` });
+}));
+
+app.post('/admin/ban', checkAdmin, wrap(async (req, res) => {
+    const ban = req.body.action === 'ban';
+    const u = await User.findOneAndUpdate({ id: String(req.body.userId) }, { isBanned: ban }, { new: true });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    sendMsg(u.id, ban ? '🚫 <b>Account Banned</b> by admin.' : '✅ <b>Account Unbanned</b> by admin.');
+    res.json({ ok: true, message: ban ? 'User banned' : 'User unbanned' });
+}));
+
+app.post('/admin/resetdevice', checkAdmin, wrap(async (req, res) => {
+    const r = await Device.deleteMany({ userId: String(req.body.userId) });
+    res.json({ ok: true, message: `Device lock reset (${r.deletedCount} device removed).` });
+}));
+
+app.post('/admin/resetwallet', checkAdmin, wrap(async (req, res) => {
+    const u = await User.findOneAndUpdate({ id: String(req.body.userId) }, { $set: { wallet: null } }, { new: true });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    res.json({ ok: true, message: 'Wallet info cleared.' });
+}));
+
+app.post('/admin/allowdevice', checkAdmin, wrap(async (req, res) => {
+    const u = await User.findOneAndUpdate({ id: String(req.body.userId) }, { $set: { deviceOk: true } }, { new: true });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    res.json({ ok: true, message: 'Device allowed. User can open the app again.' });
+}));
+
+app.post('/admin/creditref', checkAdmin, wrap(async (req, res) => {
+    const u = await User.findOne({ id: String(req.body.userId) });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    if (!u.referredBy) return res.json({ ok: false, message: 'This user has no referrer (Referred by = Direct). The /start link did not reach the bot.' });
+    if (!u.isVerified) return res.json({ ok: false, message: 'User is not verified yet.' });
+    const done = await creditReferral(u.id);
+    res.json({ ok: done, message: done ? 'Referral credited and referrer notified.' : 'Nothing to credit: already in referrer list, or referrer not found in DB.' });
+}));
+
+app.post('/admin/repairrefs', checkAdmin, wrap(async (req, res) => {
+    const users = await User.find({ isVerified: true, referredBy: { $ne: null } }, { id: 1 });
+    let n = 0, failed = 0;
+    for (const x of users) {
+        try { if (await creditReferral(x.id)) n++; }
+        catch (e) { failed++; console.log('Repair error for', x.id, e.message); }
+    }
+    res.json({ ok: true, message: `Repaired ${n} missed referral(s) out of ${users.length} referred users.` + (failed ? ` Failed: ${failed}` : '') });
+}));
+
+app.post('/admin/msg', checkAdmin, wrap(async (req, res) => {
+    const u = await User.findOne({ id: String(req.body.userId) });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    await sendMsg(u.id, `📩 Message from Admin:\n\n${String(req.body.message).slice(0, 3000)}`, undefined, false);
+    res.json({ ok: true, message: 'Message sent!' });
+}));
+
+app.post('/admin/broadcast', checkAdmin, wrap(async (req, res) => {
+    const message = String(req.body.message || '').slice(0, 3500);
+    if (!message.trim()) return res.json({ ok: false, message: 'Empty message' });
+    const ids = (await User.find({ isBanned: false }, { id: 1 })).map(u => u.id);
+    res.json({ ok: true, message: `Broadcast started for ${ids.length} users.` });
+    for (const id of ids) {
+        await sendMsg(id, message, undefined, false);
+        await sleep(60);
+    }
+}));
+
+// ---------- WITHDRAW RISK (admin ke liye: fake referral / farming ke nishan) ----------
+async function withdrawRisk(uid, address) {
+    const now = Date.now();
+    const u = await User.findOne({ id: String(uid) }, { createdAt: 1, adsWatched: 1 }).lean();
+    const kids = await User.find({ referredBy: String(uid), isVerified: true }, { id: 1, createdAt: 1, adsWatched: 1 }).limit(2000).lean();
+    const ids = kids.map(k => k.id);
+    const devs = await Device.find({ userId: { $in: ids.concat([String(uid)]) } }, { userId: 1, ip: 1 }).lean();
+    const ipOf = new Map();
+    for (const d of devs) { if (!d.ip) continue; if (!ipOf.has(d.userId)) ipOf.set(d.userId, new Set()); ipOf.get(d.userId).add(d.ip); }
+    const myIps = ipOf.get(String(uid)) || new Set();
+    let sameIpOwner = 0; const ipCount = new Map();
+    for (const k of kids) {
+        const ips = ipOf.get(k.id) || new Set();
+        if ([...ips].some(ip => myIps.has(ip))) sameIpOwner++;
+        for (const ip of ips) ipCount.set(ip, (ipCount.get(ip) || 0) + 1);
+    }
+    const sharedIpMax = ipCount.size ? Math.max(...ipCount.values()) : 0;
+    const inactive = kids.filter(k => !(Number(k.adsWatched) > 0)).length;
+    const ts = kids.map(k => Number(k.createdAt) || 0).filter(Boolean).sort((a, b) => a - b);
+    const burst = ts.length >= 4 && (ts[ts.length - 1] - ts[0]) < 60 * 60 * 1000;
+    const ads24h = await AdSession.countDocuments({ userId: String(uid), status: 'CLAIMED', claimedAt: { $gt: now - 24 * 3600 * 1000 } });
+    const walletUsers = address ? await User.countDocuments({ wallet: String(address).toLowerCase(), id: { $ne: String(uid) } }) : 0;
+    const ageH = u && u.createdAt ? Math.round((now - u.createdAt) / 3600000) : null;
+    const flags = []; let score = 0;
+    if (sameIpOwner >= 2) { flags.push(`${sameIpOwner} refs same IP as user`); score += 3; }
+    if (sharedIpMax >= 3) { flags.push(`${sharedIpMax} refs on one IP`); score += 3; }
+    if (kids.length >= 4 && inactive / kids.length >= 0.6) { flags.push(`${inactive}/${kids.length} refs never watched an ad`); score += 2; }
+    if (burst) { flags.push('all refs joined within 1h'); score += 3; }
+    if (walletUsers >= 1) { flags.push(`wallet also used by ${walletUsers} other account(s)`); score += 3; }
+    if (ads24h >= 1000) { flags.push(`${ads24h} ads in 24h`); score += 2; }
+    if (ageH !== null && ageH < 24) { flags.push(`account only ${ageH}h old`); score += 2; }
+    return { level: score >= 3 ? 'HIGH' : (score >= 1 ? 'MED' : 'LOW'), score, flags, kids: kids.length, ads24h, ageH };
+}
+const riskCell = r => `${r.level === 'HIGH' ? '🔴' : r.level === 'MED' ? '🟡' : '🟢'} <small>${esc((r.flags || []).join(', ') || 'clean')}${r.ads24h ? ' | ads24h: ' + r.ads24h : ''}</small>`;
+
+// ---------- CHANNEL SWEEP (channel chhodne wale verified users unverify) ----------
+const sweepState = { running: false, total: 0, done: 0, left: 0, leftBy: {}, errors: 0, startedAt: 0, finishedAt: 0 };
+async function sweepChannels() {
+    if (sweepState.running) return false;
+    Object.assign(sweepState, { running: true, total: 0, done: 0, left: 0, leftBy: {}, errors: 0, startedAt: Date.now(), finishedAt: 0 });
+    try {
+        const ids = (await User.find({ isVerified: true }, { id: 1 }).lean()).map(u => u.id);
+        sweepState.total = ids.length;
+        for (const id of ids) {
+            const res = await Promise.all(VERIFY_CHANNELS.map(ch => isMember(ch.id, id)));
+            if (res.some(x => x === null)) sweepState.errors++;
+            else if (res.some(x => x === false)) {
+                await User.updateOne({ id }, { isVerified: false });
+                guardAt.delete(id);
+                sweepState.left++;
+                VERIFY_CHANNELS.forEach((ch, i) => { if (res[i] === false) sweepState.leftBy[ch.name] = (sweepState.leftBy[ch.name] || 0) + 1; });
+            }
+            sweepState.done++;
+            await sleep(80);
+        }
+    } catch (e) { console.log('sweep error:', e.message); }
+    sweepState.running = false; sweepState.finishedAt = Date.now();
+    console.log(`🧹 Channel sweep done: ${sweepState.left} left out of ${sweepState.total}`);
+    return true;
+}
+const sweepText = () => sweepState.startedAt
+    ? (sweepState.running ? `⏳ Running: ${sweepState.done}/${sweepState.total}` : `✅ Last run ${new Date(sweepState.finishedAt).toLocaleString()}`) +
+      ` | Channel chhodne wale: <b>${sweepState.left}</b> | Telegram errors: ${sweepState.errors}`
+    : 'Abhi tak chalaya nahi.';
+setTimeout(() => { sweepChannels(); setInterval(sweepChannels, 12 * 3600 * 1000); }, 10 * 60 * 1000);
+
+app.post('/admin/sweep', checkAdmin, wrap(async (req, res) => {
+    if (sweepState.running) return res.json({ ok: false, message: `Sweep already running: ${sweepState.done}/${sweepState.total}` });
+    sweepChannels();
+    res.json({ ok: true, message: 'Sweep shuru ho gaya. Kuch minute baad dashboard refresh karo.' });
+}));
+
+// ---------- SECURITY ADMIN ----------
+app.get('/admin/security', checkAdmin, wrap(async (req, res) => {
+    const now = Date.now(), d1 = now - 24 * 3600 * 1000;
+    const [flagged, logs, byType, nBlocked] = await Promise.all([
+        User.find({ $or: [{ secStatus: 'SECURITY_BLOCKED' }, { secStatus: 'RESTRICTED', secUntil: { $gt: now } }, { secReview: true }] },
+            { id: 1, username: 1, secStatus: 1, secReason: 1, secAt: 1, secUntil: 1, secScore: 1, secReview: 1, adsWatched: 1, isBanned: 1 })
+            .sort({ secAt: -1 }).limit(100).lean(),
+        SecurityLog.find({}).sort({ at: -1 }).limit(60).lean(),
+        SecurityLog.aggregate([{ $match: { at: { $gt: d1 } } }, { $group: { _id: '$type', n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
+        User.countDocuments({ secStatus: 'SECURITY_BLOCKED' })
+    ]);
+    const dt = ms => ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-';
+    const flaggedHtml = flagged.length ? `<table><tr><th>User</th><th>Status</th><th>Reason</th><th>When</th><th>Score</th><th>Ads</th><th>Action</th></tr>${flagged.map(x => {
+        const st = x.secStatus === 'RESTRICTED' && Number(x.secUntil) <= now ? 'OK' : (x.secStatus || 'OK');
+        return `<tr><td><code>${esc(x.id)}</code><br>${esc(x.username)}${x.isBanned ? ' 🚫' : ''}</td><td><b>${esc(st)}</b></td><td>${esc(x.secReason || '-')}</td><td>${dt(x.secAt)}</td><td>${(Number(x.secScore) || 0).toFixed(1)}</td><td>${Number(x.adsWatched) || 0}</td>
+<td><button class="b g" data-uid="${esc(x.id)}" data-do="unblock">Unblock</button> <button class="b" data-uid="${esc(x.id)}" data-do="clear">Clear flag</button> <button class="b r" data-uid="${esc(x.id)}" data-do="ban">Ban</button></td></tr>`;
+    }).join('')}</table>` : '<p style="color:#7e8ba3;font-size:12px">No flagged accounts.</p>';
+    const logHtml = logs.length ? `<table><tr><th>Time</th><th>User</th><th>Type</th><th>Action</th><th>W</th><th>Session / Tx</th><th>Reason</th></tr>${logs.map(l =>
+        `<tr><td>${dt(l.at)}</td><td><code>${esc(l.userId)}</code></td><td>${esc(l.type)}</td><td>${esc(l.action)}</td><td>${l.weight}</td><td>${esc(l.sessionId || '')} ${esc(l.txId || '')}</td><td>${esc(l.reason || '')}</td></tr>`).join('')}</table>` : '<p style="color:#7e8ba3;font-size:12px">No events.</p>';
+    const cnt = t => (byType.find(x => x._id === t) || {}).n || 0;
+    res.send(`<!DOCTYPE html><html><head><title>Security</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#f59e0b;font-size:22px;margin:0 0 12px}
+.lo{background:#1d2a40;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:20px;font-weight:bold;color:#f59e0b;margin-top:6px}
+.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#f59e0b;margin:0 0 10px;font-size:15px}
+.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:7px 10px;border-radius:8px;cursor:pointer;margin:2px 0}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}.b.y{background:#f59e0b;color:#111}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}code{color:#19f5a5}</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h1>🛡 Security</h1><a class="lo" href="/admin/dashboard">← Dashboard</a></div>
+<div class="grid">
+<div class="st"><small>Blocked accounts</small><div>${nBlocked}</div></div>
+<div class="st"><small>Invalid sessions 24h</small><div>${cnt('INVALID_SESSION') + cnt('SESSION_MANIPULATION')}</div></div>
+<div class="st"><small>Early claims 24h</small><div>${cnt('EARLY_CLAIM')}</div></div>
+<div class="st"><small>Automation 24h</small><div>${cnt('AUTOMATION_UA') + cnt('MACHINE_TIMING') + cnt('NO_USER_AGENT') + cnt('FAST_AD_CYCLE')}</div></div></div>
+<div class="card"><h3>🚩 Blocked / Restricted / Needs review</h3>${flaggedHtml}</div>
+<div class="card"><h3>📜 Recent security events</h3>${logHtml}</div>
+<script>
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-uid]');if(!b)return;
+if(b.dataset.do==='ban'&&!confirm('Permanently ban this user?'))return;
+const r=await fetch('/admin/security/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:b.dataset.uid,action:b.dataset.do})});
+const d=await r.json();alert(d.message||'Done');location.reload()});
+</script></body></html>`);
+}));
+
+app.post('/admin/security/action', checkAdmin, wrap(async (req, res) => {
+    const userId = String(req.body.userId || '');
+    const action = String(req.body.action || '');
+    if (!userId || !['unblock', 'ban', 'clear', 'restrict'].includes(action)) return res.json({ ok: false, message: 'Invalid request' });
+    const now = Date.now();
+    let set;
+    if (action === 'unblock') set = { secStatus: 'OK', secReason: '', secUntil: 0, secScore: 0, secScoreAt: now, secRestrictCount: 0, secReview: false };
+    else if (action === 'clear') set = { secReview: false };
+    else if (action === 'ban') set = { isBanned: true, secReview: false };
+    else set = { secStatus: 'RESTRICTED', secReason: 'ADMIN: manual restriction', secAt: now, secUntil: now + AF.CFG.RESTRICT_MS, secReview: true };
+    const u = await User.findOneAndUpdate({ id: userId }, { $set: set }, { new: true });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    await secLog(userId, 'ADMIN_' + action.toUpperCase(), { action: 'ADMIN_' + action.toUpperCase(), reason: 'by ' + String(ADMIN_USERNAME) });
+    if (action === 'unblock') sendMsg(u.id, '✅ Your account security review is complete. You can use the app normally again.');
+    if (action === 'ban') sendMsg(u.id, '🚫 <b>Account Banned</b> by admin.');
+    res.json({ ok: true, message: `Done: ${action}` });
+}));
+
+// ---------- ADS LIST (kis user ne kitne ads dekhe + active + block/unblock) ----------
+app.get('/admin/ads-list', checkAdmin, wrap(async (req, res) => {
+    const now = Date.now();
+    const dayStart = Date.parse(utcDay());
+    const tenAgo = now - 10 * 60 * 1000;
+    const [users, todayRows, activeRows, totalRow] = await Promise.all([
+        User.find({ adsWatched: { $gt: 0 } }, { id: 1, username: 1, adsWatched: 1, isBanned: 1, secStatus: 1 }).sort({ adsWatched: -1 }).limit(300).lean(),
+        AdSession.aggregate([{ $match: { status: 'CLAIMED', claimedAt: { $gte: dayStart } } }, { $group: { _id: '$userId', n: { $sum: 1 } } }]),
+        AdSession.aggregate([
+            { $match: { status: 'CLAIMED', claimedAt: { $gt: tenAgo } } },
+            { $group: { _id: '$userId', n: { $sum: 1 }, last: { $max: '$claimedAt' } } },
+            { $sort: { n: -1 } }, { $limit: 200 }
+        ]),
+        User.aggregate([{ $group: { _id: null, t: { $sum: '$adsWatched' } } }])
+    ]);
+    const todayMap = new Map(todayRows.map(r => [r._id, r.n]));
+    const actUsers = activeRows.length ? await User.find({ id: { $in: activeRows.map(r => r._id) } }, { id: 1, username: 1, isBanned: 1 }).lean() : [];
+    const nameOf = new Map(actUsers.map(x => [x.id, x.username]));
+    const bannedOf = new Map(actUsers.map(x => [x.id, !!x.isBanned]));
+    const btn = (id, banned) => '<input type="checkbox" class="sel" value="' + esc(id) + '"> ' + (banned
+        ? '<button class="b g" data-uid="' + esc(id) + '" data-do="unblock">Unblock</button>'
+        : '<button class="b r" data-uid="' + esc(id) + '" data-do="block">Block</button>');
+    const rows = users.map((u, i) => {
+        const st = u.isBanned ? '🚫 Banned' : (u.secStatus === 'SECURITY_BLOCKED' ? '🛡 Blocked' : (u.secStatus === 'RESTRICTED' ? '⚠️ Restricted' : '✅ OK'));
+        return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(u.username || 'User') + '</b></td><td><code>' + esc(u.id) + '</code></td>' +
+            '<td><b>' + (Number(u.adsWatched) || 0) + '</b></td><td>' + (todayMap.get(u.id) || 0) + '</td>' +
+            '<td>' + fmtD((Number(u.adsWatched) || 0) * AD_REWARD) + ' ' + COINS.zex.sym + '</td><td>' + st + '</td><td>' + btn(u.id, u.isBanned) + '</td></tr>';
+    }).join('');
+    const activeHtml = activeRows.length
+        ? '<table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Last 10 min ads</th><th>Last claim</th><th>Action</th></tr>' +
+          activeRows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(nameOf.get(r._id) || 'User') + '</b></td><td><code>' + esc(r._id) + '</code></td><td><b>' + r.n + '</b></td><td>' + new Date(r.last).toISOString().slice(11, 19) + ' UTC</td><td>' + btn(r._id, bannedOf.get(r._id)) + '</td></tr>').join('') + '</table>'
+        : '<p style="color:#7e8ba3;font-size:12px">Pichle 10 minute me koi active user nahi.</p>';
+    const total = totalRow[0] ? totalRow[0].t : 0;
+    res.send(`<!DOCTYPE html><html><head><title>Ads List</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#60a5fa;font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.lo{background:#1d2a40;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:19px;font-weight:bold;color:#60a5fa;margin-top:6px}
+.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#60a5fa;margin:0 0 10px;font-size:15px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}code{color:#19f5a5}
+.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:7px 10px;border-radius:8px;cursor:pointer}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}</style></head><body>
+<div class="top"><h1>🎬 Ads List</h1><a class="lo" href="/admin/dashboard">← Dashboard</a></div>
+<div class="grid">
+<div class="st"><small>Total ads (sab users)</small><div>${Number(total).toLocaleString('en-US')}</div></div>
+<div class="st"><small>Abhi ads dekh rahe</small><div>${await AdSession.countDocuments({ status: 'OPEN', startedAt: { $gt: now - AD_TOKEN_TTL_MS } })}</div></div>
+<div class="st"><small>Aaj ke ads</small><div>${todayRows.reduce((t, r) => t + r.n, 0)}</div></div></div>
+<div class="card"><h3>☑️ Multiple select</h3>
+<p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Checkbox tick karo ya sab select karo. Selected: <b id="selCnt">0</b></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" data-sel="all">Sab select</button><button class="b" data-sel="none">Clear</button><button class="b r" data-bulk="block">Selected ko Block</button><button class="b g" data-bulk="unblock">Selected ko Unblock</button></div></div>
+<div class="card"><h3>🟢 Active users (pichle 10 minute)</h3>${activeHtml}</div>
+<div class="card"><h3>Top 300 users (total ads ke hisaab se)</h3>
+<table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Total Ads</th><th>Aaj</th><th>Reward</th><th>Status</th><th>Action</th></tr>${rows || '<tr><td colspan="8">Abhi tak koi ad nahi dekha.</td></tr>'}</table></div>
+<script>
+document.addEventListener('change',()=>{document.getElementById('selCnt').innerText=new Set([...document.querySelectorAll('.sel:checked')].map(x=>x.value)).size});
+document.addEventListener('click',async e=>{
+  const sb=e.target.closest('[data-sel]');
+  if(sb){const on=sb.dataset.sel==='all';document.querySelectorAll('.sel').forEach(x=>{x.checked=on});document.getElementById('selCnt').innerText=on?new Set([...document.querySelectorAll('.sel')].map(x=>x.value)).size:0;return}
+  const bb=e.target.closest('[data-bulk]');
+  if(bb){const ids=[...new Set([...document.querySelectorAll('.sel:checked')].map(x=>x.value))];if(!ids.length)return alert('Pehle users select karo');
+    if(!confirm(ids.length+' user(s) ko '+bb.dataset.bulk+' karna hai?'))return;
+    const r=await fetch('/admin/ads-list/bulk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userIds:ids,action:bb.dataset.bulk})});
+    const d=await r.json();alert(d.message||'Done');location.reload();return}
+  const b=e.target.closest('[data-uid]');if(!b)return;
+  if(b.dataset.do==='block'&&!confirm('Is user ko bot se bilkul block karna hai?'))return;
+  const r=await fetch('/admin/ads-list/block',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:b.dataset.uid,action:b.dataset.do})});
+  const d=await r.json();alert(d.message||'Done');location.reload();
+});
+</script></body></html>`);
+}));
+
+// Block = isBanned: app 403 + bot /start par 'Access Denied'
+app.post('/admin/ads-list/block', checkAdmin, wrap(async (req, res) => {
+    const userId = String(req.body.userId || '').replace(/[^0-9]/g, '').slice(0, 20);
+    const block = req.body.action === 'block';
+    if (!userId) return res.json({ ok: false, message: 'User ID galat hai' });
+    const u = await User.findOneAndUpdate({ id: userId }, { $set: { isBanned: block } }, { new: true });
+    if (!u) return res.json({ ok: false, message: 'User not found' });
+    await secLog(userId, block ? 'ADMIN_BLOCK' : 'ADMIN_UNBLOCK', { action: block ? 'ADMIN_BLOCK' : 'ADMIN_UNBLOCK', reason: 'by ' + String(ADMIN_USERNAME) });
+    sendMsg(userId, block ? '🚫 <b>Your account has been blocked by admin.</b>' : '✅ <b>Your account has been unblocked by admin.</b>');
+    res.json({ ok: true, message: block ? 'User blocked (app + bot start band)' : 'User unblocked' });
+}));
+
+app.post('/admin/ads-list/bulk', checkAdmin, wrap(async (req, res) => {
+    const block = req.body.action === 'block';
+    const ids = (Array.isArray(req.body.userIds) ? req.body.userIds : []).map(x => String(x).replace(/[^0-9]/g, '').slice(0, 20)).filter(Boolean);
+    const uniq = [...new Set(ids)].slice(0, 500);
+    if (!uniq.length) return res.json({ ok: false, message: 'Koi user select nahi' });
+    const r = await User.updateMany({ id: { $in: uniq } }, { $set: { isBanned: block } });
+    res.json({ ok: true, message: (block ? 'Blocked ' : 'Unblocked ') + r.modifiedCount + ' user(s). Message background me jayega.' });
+    for (const id of uniq) {
+        await secLog(id, block ? 'ADMIN_BLOCK' : 'ADMIN_UNBLOCK', { action: block ? 'ADMIN_BLOCK' : 'ADMIN_UNBLOCK', reason: 'bulk by ' + String(ADMIN_USERNAME) });
+        await sendMsg(id, block ? '🚫 <b>Your account has been blocked by admin.</b>' : '✅ <b>Your account has been unblocked by admin.</b>');
+        await sleep(60);
+    }
+}));
+
+app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'Not found' }));
+
+// Express ke andar koi bhi unexpected error aaye to server crash na ho
+app.use((err, req, res, next) => {
+    console.log('Express error:', err && err.message);
+    if (res.headersSent) return next(err);
+    res.status(500).json({ ok: false, error: 'Server error' });
+});
+
+// ---------- START ----------
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, async () => {
+    console.log(`Server running on port ${PORT}`);
+    if (PUBLIC_URL.startsWith('https://')) {
+        const r = await tg('setWebhook', {
+            url: `${PUBLIC_URL}/api/webhook`,
+            secret_token: WEBHOOK_SECRET,
+            allowed_updates: ['message', 'callback_query']
+        });
+        console.log(r.ok ? '✅ Telegram webhook set' : '❌ Webhook failed', r.description || '');
+        // KEEP-ALIVE: Render free server 15 min idle par so jata hai.
+        setInterval(() => {
+            fetch(PUBLIC_URL + '/health', { signal: AbortSignal.timeout(10000) }).catch(() => {});
+        }, 10 * 60 * 1000).unref();
+    } else {
+        console.log('⚠️ PUBLIC_URL (https) not set - webhook not configured.');
+    }
+});
