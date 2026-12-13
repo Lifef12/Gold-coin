@@ -50,7 +50,7 @@ box-shadow:0 6px 0 #0b3f93,0 14px 22px rgba(18,89,196,.38),inset 0 2px 0 rgba(25
 .fld .mx{border:0;background:#e2f0ff;color:#1259c4;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer}
 .fld .tg{font-size:12px;font-weight:800;color:var(--mu);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 /* layout */
-#app{position:relative;z-index:1;width:100%;max-width:520px;zoom:.84;padding:14px 16px calc(112px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:14px}
+#app{position:relative;z-index:1;width:100%;max-width:520px;zoom:.92;padding:14px 16px calc(112px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:14px}
 .hd{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
 .lg{width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.25em;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(20,80,160,.35);background:#fff}
@@ -424,7 +424,7 @@ function setState(d){S=d;off=(d.serverTime||Date.now())-Date.now();
 function renderAll(){if(!S)return;const b=balances();
   $('bal').textContent=num(b.zex,2);$('balu').textContent=coinOk('zex')?'≈ '+usd(b.zex*cpx('zex')):'';
   $('pf').innerHTML=sh(rw('ref',BD.ref))+' <span style="font-size:15px;color:var(--mu)">'+U()+' Coin</span>';$('pf2').textContent=sh(rw('ref',BD.ref));
-  $('tr1').innerHTML=sh(rw('task',BD.task))+' '+U();$('ar1').innerHTML=fmt(rw('ad',BD.ad))+' '+U();
+  $('tr1').innerHTML=sh(rw('task',BD.task))+' '+U();$('ar1').innerHTML=fmt(BD.ad)+' '+U();
   renderTasks();renderTeam();renderAds();renderSwap();renderCash();renderHome();renderCheckin()}
 
 /* ===== home dashboard ===== */
@@ -459,36 +459,35 @@ async function task(id){if(!S||!S.isVerified)return gate(true);if(busy)return;co
   busy=true;const r=await api('/api/yt/submit',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);toast('Submitted. Now tap Claim.')}
 
 /* ===== ads (Monetag Direct Link: open -> 15s bahar dekho -> wapas -> Claim) ===== */
-const aw=()=>(S&&S.ads&&+S.ads.watched)||0,ar=()=>(S&&S.ads&&+S.ads.reward)||BD.ad;
+const aw=()=>(S&&S.ads&&+S.ads.watched)||0,ar=()=>BD.ad;
 const AK='gd_ad_'+UID;
 let AD=null,adClaiming=false;   // AD = {tok,i,t0,st:'open'|'ready'|'retry',away}
 let adShow=AD_PAGE;             // kitne ad cards abhi dikh rahe hain (scroll par barhte jate hain)
 try{AD=JSON.parse(localStorage.getItem(AK))}catch(e){}
 const adSave=()=>{try{AD?localStorage.setItem(AK,JSON.stringify(AD)):localStorage.removeItem(AK)}catch(e){}};
-function adLeft(){return Math.max(0,Math.ceil((CFG.AD_MS-(Date.now()-AD.t0))/1000))}
+function adLeft(){return Math.max(0,Math.ceil((CFG.AD_MS-(AD?AD.w||0:0))/1000))}
 function adBack(){if(!AD||AD.st!=='open'||!AD.away)return;
-  if(Date.now()-AD.away<1500&&adLeft()>0){AD.away=0;return adSave()}   // link khulte waqt ki chhoti jhapak ignore
-  if(adLeft()>0){AD.st='retry';toast('Please watch the ad for 15 seconds. Tap Watch again.')}else{AD.st='ready';toast('Ad watched. Now tap Claim.')}
+  const el=Date.now()-AD.away;if(el<1000){AD.away=0;return adSave()}   // link khulte waqt ki chhoti jhapak ignore
+  AD.w=(AD.w||0)+el;AD.away=0;if(AD.w>=CFG.AD_MS){AD.st='ready';toast('Ad watched. Reward is being added…');if(S)setTimeout(()=>ad(AD.i),0)}else{AD.st='retry';toast('Please watch the full 15 seconds. Tap Watch again.')}
   adSave();renderAds()}
 function adAway(){if(AD&&AD.st==='open'&&!AD.away){AD.away=Date.now();adSave()}}
 document.addEventListener('visibilitychange',()=>document.hidden?adAway():adBack());
 window.addEventListener('blur',adAway);window.addEventListener('focus',adBack);
 if(tg&&tg.onEvent){tg.onEvent('deactivated',adAway);tg.onEvent('activated',adBack)}
 // app band ho kar dobara khuli ho
-if(AD&&Date.now()-AD.t0>9*60*1000){AD=null;adSave()}
-if(AD&&AD.st==='open'){AD.st=adLeft()>0?'retry':'ready';adSave()}
-setInterval(()=>{if(!AD||AD.st!=='open'||document.hidden)return;if(adLeft()===0){AD.st='ready';adSave()}renderAds()},500);
+if(AD&&AD.st==='open'&&AD.away){adBack()}
+else if(AD&&AD.st==='open'){AD.st='retry';adSave()}
 
 function renderAds(){$('aw').textContent=fmt(aw());$('ae').innerHTML=fmt((S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:aw()*ar())+' '+U();
   let h='';
   for(let i=0;i<adShow;i++){let tx='Open',cl='gb sm',dis=false,hint='Tap Open, watch 15 seconds, come back and claim.';
     if(AD&&i!==AD.i){tx='Locked';cl+=' off';dis=true;hint='Finish and claim the current ad first.'}
     else if(AD&&adClaiming){tx='Claiming…';cl+=' off';dis=true}
-    else if(AD&&AD.st==='open'){tx='Wait '+adLeft()+'s';cl+=' off';dis=true;hint='Keep the ad open for 15 seconds.'}
-    else if(AD&&AD.st==='ready'){tx='Claim';cl+=' sun';hint='Done. Tap Claim for your reward.'}
-    else if(AD&&AD.st==='retry'){tx='Watch again';cl+=' mint';hint='You came back too early. Watch for 15 seconds.'}
+    else if(AD&&AD.st==='open'){tx='Watching';cl+=' off';dis=true;hint='Stay on the ad for 15 seconds, then come back.'}
+    else if(AD&&AD.st==='ready'){tx='Claim';cl+=' sun';hint='Full 15 seconds watched. Adding your reward…'}
+    else if(AD&&AD.st==='retry'){tx='Watch again';cl+=' mint';hint='You came back too early. Watch the full 15 seconds again.'}
     else if(adBusy){tx='Loading…';cl+=' off';dis=true}
-    h+='<div class="gl row" style="padding:12px"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="rm"><b>Ad #'+(aw()+i+1)+'</b><span class="rw">+'+fmt(ar())+'</span><small>'+hint+'</small></div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="ad('+i+')">'+tx+'</button></div>'}
+    h+='<div class="gl row" style="padding:12px"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="rm"><b>Ad #'+(aw()+i+1)+'</b><span class="rw">+'+fmt(ar())+' '+U()+'</span><small>'+hint+'</small></div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="ad('+i+')">'+tx+'</button></div>'}
   $('ads').innerHTML=h}
 /* scroll karne par aur ads aate rahen (koi limit nahi) */
 let adTick=false;
@@ -505,7 +504,7 @@ async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||adC
     AD=null;adSave();setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' '+U()+' claimed!',true)}
   adBusy=true;renderAds();
   try{const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
-    AD={tok:s.token,i:i,t0:Date.now(),st:'open',away:0};adSave();open_(CFG.AD_LINK)
+    AD={tok:s.token,i:i,w:0,st:'open',away:0};adSave();open_(CFG.AD_LINK)
   }finally{adBusy=false;renderAds()}}
 function openAds(){go('tasks');seg('a');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('d-ads').classList.add('on')}
 function seg(k){$('pt').style.display=k==='t'?'':'none';$('pa').style.display=k==='a'?'':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a')}
@@ -620,7 +619,7 @@ function endIntro(){$('intro').classList.add('out');setTimeout(()=>{$('intro').s
   if(r.banned)return lockApp('Account banned','Your account is banned.');
   if(!r.ok)return ldFail(r.error||'Server error');
   await ldFinish();
-  $('app').style.display='flex';setState(r.data);go('home');          // verified nahi ho to verify screen khulti hai
+  $('app').style.display='flex';setState(r.data);go('home');if(AD&&AD.st==='ready')ad(AD.i);          // verified nahi ho to verify screen khulti hai
   if(full){fillAge();scene('in2');await waitUnlock();scene('in3');await waitNext();try{localStorage.setItem('gd_intro','1')}catch(e){}}
   endIntro();
 })();
