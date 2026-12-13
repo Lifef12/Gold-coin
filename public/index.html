@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://gold-coin-1-o3z6.onrender.com">
 <script>fetch('https://gold-coin-1-o3z6.onrender.com/',{mode:'no-cors'}).catch(function(){})</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="//libtl.com/sdk.js" data-zone="12422604" data-sdk="show_12422604"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Dancing+Script:wght@600&display=swap">
 <style>
@@ -307,8 +306,8 @@ const CFG={
   API:'https://gold-coin-1-o3z6.onrender.com',     // ⚠️ apna Gold server URL
   BOT:'GoldCoinsAirdropTg_Bot',
   LOGO:'data:image/svg+xml;utf8,'+encodeURIComponent(GOLD_SVG),
-  AD:'show_12422604',                              // Monetag function (zone id ke hisaab se)
-  CH:[['Official Updates Channel','https://t.me/updatechanneluta','fa-bullhorn'],['YouTube channel','https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID','fa-youtube'],['Payments Channel','https://t.me/freeappsairdrops','fa-bullhorn']],
+  AD_LINK:'https://uplcm.com/4/12484618',          // Monetag Direct Link
+  CH:[['Official Updates Channel','https://t.me/updatechanneluta','fa-bullhorn'],['YouTube channel','https://youtube.com/@cryptotech2.1?si=ykaIlZCn94uIbQID','fa-youtube'],['Payments Channel','https://t.me/paymentssb','fa-bullhorn']],
   TASKS:[['tg2','tg','Join Telegram Channel','https://t.me/cryptotech16'],['yt1','yt','YouTube 1','https://youtube.com/@noor-e-eman-j4x?si=rlC5wBmTxiLhOliP'],['yt2','yt','YouTube 2','https://youtube.com/@freecryptoearn6?si=zi_I4O5Fx7BjbMGy']],
   MINW:6e7,REFS:4,ADS:4,AD_MS:15000,
   INTRO_ALWAYS:false   // true = hello + account-age screens har baar; false = sirf pehli baar
@@ -337,7 +336,12 @@ document.querySelectorAll('[data-logo]').forEach(i=>i.src=CFG.LOGO);
 document.querySelectorAll('[data-logo-i]').forEach(i=>{i.style.background='center/cover url("'+CFG.LOGO+'")'});
 document.querySelectorAll('[data-bot]').forEach(i=>i.textContent='@'+CFG.BOT);
 const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
-const initData=(tg&&tg.initData)||'',DEMO=!initData,tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=(tu&&tu.id)||777777;
+const initData=(tg&&tg.initData)||'',tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=tu&&tu.id;
+/* SECURITY: app sirf Telegram ke andar khulegi. Server bhi Telegram ka signature check karta hai. */
+if(!initData||!UID){
+  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#eef6ff;color:#12335c;font-family:sans-serif"><div style="font-size:56px">&#128274;</div><h2 style="margin:14px 0 8px">Open in Telegram</h2><p style="margin:0 0 18px">This app works only inside Telegram.</p><a href="https://t.me/GoldCoinsAirdropTg_Bot" style="background:#1d6fe0;color:#fff;padding:13px 28px;border-radius:14px;text-decoration:none;font-weight:700">Open Bot</a></div>';
+  throw new Error('Telegram only');
+}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3000)}
 function open_(u){try{if(tg&&tg.openTelegramLink&&u.indexOf('https://t.me/')===0)return tg.openTelegramLink(u);if(tg&&tg.openLink)return tg.openLink(u)}catch(e){}window.open(u,'_blank')}
 
@@ -345,19 +349,31 @@ function open_(u){try{if(tg&&tg.openTelegramLink&&u.indexOf('https://t.me/')===0
 function axHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
   return(4294967296*(2097151&h2)+(h1>>>0)).toString(16)}
-const did=(()=>{try{let v=localStorage.getItem('gd_did');if(!v){v=uid();localStorage.setItem('gd_did',v)}return v}catch(e){return uid()}})();
+let did='';
+const didReady=(async()=>{
+  let v='';
+  try{v=localStorage.getItem('gd_did')||''}catch(e){}
+  if(!v){const m=document.cookie.match(/(?:^|; )gd_did=([^;]+)/);if(m)v=m[1]}
+  const idb=new Promise(res=>{try{const r=indexedDB.open('gd_dev',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+  const db=await Promise.race([idb,sleep(1500).then(()=>null)]);
+  if(!v&&db)v=await new Promise(res=>{try{const q=db.transaction('kv').objectStore('kv').get('did');q.onsuccess=()=>res(q.result||'');q.onerror=()=>res('')}catch(e){res('')}});
+  did=v||uid();
+  try{localStorage.setItem('gd_did',did)}catch(e){}
+  try{document.cookie='gd_did='+did+'; max-age=63072000; path=/; SameSite=None; Secure'}catch(e){}
+  try{if(db)db.transaction('kv','readwrite').objectStore('kv').put(did,'did')}catch(e){}
+})();
 const FP=(()=>{try{let cv='',gl='';
   try{const c=document.createElement('canvas');c.width=220;c.height=50;const x=c.getContext('2d');x.textBaseline='top';x.font='14px Arial';x.fillStyle='#f60';x.fillRect(10,5,80,30);x.fillStyle='#069';x.fillText('GOLD device check \u2603 1.0',4,15);cv=c.toDataURL()}catch(e){}
   try{const c=document.createElement('canvas');const g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){const d=g.getExtension('WEBGL_debug_renderer_info');gl=d?(g.getParameter(d.UNMASKED_VENDOR_WEBGL)+'|'+g.getParameter(d.UNMASKED_RENDERER_WEBGL)):String(g.getParameter(g.VERSION))}}catch(e){}
   const n=navigator,s=screen;let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
-  return[axHash([s.width,s.height,s.colorDepth,devicePixelRatio||1,n.hardwareConcurrency||0,n.deviceMemory||0,n.platform||'',gl].join('|')),axHash([cv,tz,(n.languages&&n.languages.join(','))||n.language||'',n.maxTouchPoints||0,(tg&&tg.platform)||''].join('|'))]}catch(e){return[axHash(did),axHash(did+'2')]}})();
+  return[axHash([s.width,s.height,s.colorDepth,devicePixelRatio||1,n.hardwareConcurrency||0,n.deviceMemory||0,n.platform||'',gl].join('|')),axHash([cv,tz,(n.languages&&n.languages.join(','))||n.language||'',n.maxTouchPoints||0,(tg&&tg.platform)||''].join('|'))]}catch(e){return['','']}})();
 
 /* ===== API ===== */
 let BLOCKED=false;
 function lockApp(t,m){BLOCKED=true;$('bk-t').textContent=t;$('bk-m').textContent=m;$('bk').classList.add('show');$('gate').classList.remove('show')}
 async function api(p,b,retry=0){
   if(BLOCKED)return{ok:false,error:'Access blocked.'};
-  if(DEMO)return demo(p,b||{});     // bot ke bahar (browser/file) preview: demo server
+  await didReady;
   for(let a=0;a<=retry;a++){
     const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
     try{
@@ -374,32 +390,8 @@ async function api(p,b,retry=0){
   }
 }
 
-/* ===== DEMO SERVER (sirf preview: jab app Telegram ke bahar khule) ===== */
-const DM=(()=>{try{return JSON.parse(localStorage.getItem('gd_demo'))}catch(e){return null}})()||{b:{zex:0,usdt:0,bnb:0,shib:0,babydoge:0},ver:false,joined:false,tasks:{},proof:null,ads:0,tok:0,refs:[1,2,3,4].map(i=>({id:1e8+i*7919,date:Date.now()-864e5*i,bonus:6e6})),wd:[]};
-DM.ci=DM.ci||{n:0,last:''};
-const dsave=()=>{try{localStorage.setItem('gd_demo',JSON.stringify(DM))}catch(e){}};
-const DP={usdt:1,bnb:600,shib:0.0000085,babydoge:2.3e-10};
-const dview=()=>({balances:Object.assign({},DM.b),prices:Object.assign({at:Date.now()},DP),serverTime:Date.now(),isVerified:DM.ver,rules:{minWithdraw:6e7,minRefs:4,minAds:4},rewardsBD:{task:3e6,ref:6e6,ad:1e5,join:1e5},ads:{reward:1e5,watched:DM.ads,earnedZex:DM.ads*1e5},tasks:DM.tasks,proof:DM.proof,referrals:DM.refs,withdrawals:DM.wd,checkin:{claimed:DM.ci.n,canClaim:DM.ci.last!==new Date().toDateString()}});
-async function demo(p,b){await sleep(200);
-  const ok=x=>(dsave(),Object.assign({ok:true,data:dview()},x)),bad=e=>({ok:false,error:e,data:dview()});
-  switch(p){
-    case'/api/me':return ok();
-    case'/api/verify':{let jb=false;if(!DM.joined){DM.b.zex+=1e5;DM.joined=true;jb=true}DM.ver=true;return ok({joinBonus:jb})}
-    case'/api/task':if(DM.tasks[b.taskId])return bad('Task already claimed');DM.tasks[b.taskId]=1;DM.b.zex+=3e6;return ok();
-    case'/api/yt/submit':DM.proof={task:b.taskId};return ok();
-    case'/api/yt/claim':DM.tasks[b.taskId]=1;DM.proof=null;DM.b.zex+=3e6;return ok();
-    case'/api/ad/start':DM.tok=Date.now();return ok({token:'demo'});
-    case'/api/ad/claim':if(Date.now()-DM.tok<CFG.AD_MS-500)return bad('Please watch the full ad.');DM.ads++;DM.b.zex+=1e5;return ok({reward:1e5,rewardZex:1e5});
-    case'/api/checkin':{if(DM.ci.last===new Date().toDateString())return bad('Already claimed today');
-      const r=[1e4,1e4,1e4,1e4,15e3,2e4,25e3][DM.ci.n%7];DM.ci.n=(DM.ci.n+1)%7;DM.ci.last=new Date().toDateString();DM.b.zex+=r;return ok({reward:r})}
-    case'/api/convert':{const c=b.coin,z=floorDp(b.zex,2);if(!DP[c])return bad('Invalid coin');if(!(z>0)||z>DM.b.zex+1e-9)return bad('Insufficient $GOLD balance');
-      const amt=floorDp(z*DP.babydoge/DP[c],COINS[c].dp);if(!(amt>0))return bad('Amount too small');DM.b.zex-=z;DM.b[c]+=amt;return ok({result:{zex:z,coin:c,amount:amt}})}
-    case'/api/withdraw':{const c=b.coin;if(!DP[c])return bad('Invalid coin');if(b.amount>DM.b[c]+1e-9)return bad('Insufficient balance');
-      DM.b[c]-=b.amount;DM.wd.unshift({coin:c,date:Date.now(),address:b.address,amount:b.amount,status:'PENDING'});return ok()}
-  }return bad('Not available in demo')}
-
 /* ===== STATE + LIVE PRICES ===== */
-let S=null,off=0,busy=false,adBusy=false,adTok=null,adTokAt=0,adIdx=-1,adLbl='',adFails=0;
+let S=null,off=0,busy=false,adBusy=false;
 let PX={shib:0,babydoge:0,usdt:0,bnb:0,at:0};
 const validP=p=>!!p&&[p.shib,p.babydoge,p.usdt].every(v=>Number.isFinite(+v)&&+v>0);
 function setPrices(p){if(!validP(p))return;const at=Number(p.at)||Date.now();if(at<PX.at)return;PX={shib:+p.shib,babydoge:+p.babydoge,usdt:+p.usdt,bnb:+p.bnb>0?+p.bnb:0,at}}
@@ -454,30 +446,42 @@ async function task(id){if(!S||!S.isVerified)return gate(true);if(busy)return;co
   if(TS[id]!=='O'){open_(link);TS[id]='O';return renderTasks()}
   busy=true;const r=await api('/api/yt/submit',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);toast('Submitted. Now tap Claim.')}
 
-/* ===== ads (Monetag, server postback ke saath) ===== */
+/* ===== ads (Monetag Direct Link: open -> 15s bahar dekho -> wapas -> Claim) ===== */
 const aw=()=>(S&&S.ads&&+S.ads.watched)||0,ar=()=>(S&&S.ads&&+S.ads.reward)||BD.ad;
+const AK='gd_ad_'+UID;
+let AD=null,adClaiming=false;   // AD = {tok,i,t0,st:'open'|'ready'|'retry',away}
+try{AD=JSON.parse(localStorage.getItem(AK))}catch(e){}
+const adSave=()=>{try{AD?localStorage.setItem(AK,JSON.stringify(AD)):localStorage.removeItem(AK)}catch(e){}};
+function adLeft(){return Math.max(0,Math.ceil((CFG.AD_MS-(Date.now()-AD.t0))/1000))}
+function adBack(){if(!AD||AD.st!=='open'||!AD.away)return;
+  if(Date.now()-AD.away<1500&&adLeft()>0){AD.away=0;return adSave()}   // link khulte waqt ki chhoti jhapak ignore
+  if(adLeft()>0){AD.st='retry';toast('Please watch the ad for 15 seconds. Tap Watch again.')}else{AD.st='ready';toast('Ad watched. Now tap Claim.')}
+  adSave();renderAds()}
+function adAway(){if(AD&&AD.st==='open'&&!AD.away){AD.away=Date.now();adSave()}}
+document.addEventListener('visibilitychange',()=>document.hidden?adAway():adBack());
+window.addEventListener('blur',adAway);window.addEventListener('focus',adBack);
+if(tg&&tg.onEvent){tg.onEvent('deactivated',adAway);tg.onEvent('activated',adBack)}
+// app band ho kar dobara khuli ho
+if(AD&&Date.now()-AD.t0>9*60*1000){AD=null;adSave()}
+if(AD&&AD.st==='open'){AD.st=adLeft()>0?'retry':'ready';adSave()}
+setInterval(()=>{if(!AD||AD.st!=='open'||document.hidden)return;if(adLeft()===0){AD.st='ready';adSave()}renderAds()},500);
 function renderAds(){$('aw').textContent=fmt(aw());$('ae').innerHTML=fmt((S&&S.ads&&S.ads.earnedZex!=null)?+S.ads.earnedZex:aw()*ar())+' '+U();
-  if(adTok&&Date.now()-adTokAt>9*60*1000&&!adBusy){adTok=null;adIdx=-1}
-  $('ads').innerHTML=[0,1,2,3,4,5].map(i=>{let tx='Open',cl='gb sm',dis=false,hint='Tap Open, wait 15 seconds, then claim.';
-    if(adBusy){if(i===adIdx){tx=adLbl;cl+=' off';dis=true;hint='Please wait…'}else{tx='Locked';cl+=' off';dis=true;hint='Finish the current ad first.'}}
-    else if(adTok){if(i===adIdx){tx='Claim';cl+=' sun';hint='Done. Tap Claim for your reward.'}else{tx='Locked';cl+=' off';dis=true;hint='Claim the finished ad first.'}}
+  $('ads').innerHTML=[0,1,2,3,4,5].map(i=>{let tx='Open',cl='gb sm',dis=false,hint='Tap Open, watch 15 seconds, come back and claim.';
+    if(AD&&i!==AD.i){tx='Locked';cl+=' off';dis=true;hint='Finish and claim the current ad first.'}
+    else if(AD&&adClaiming){tx='Claiming…';cl+=' off';dis=true}
+    else if(AD&&AD.st==='open'){tx='Wait '+adLeft()+'s';cl+=' off';dis=true;hint='Keep the ad open for 15 seconds.'}
+    else if(AD&&AD.st==='ready'){tx='Claim';cl+=' sun';hint='Done. Tap Claim for your reward.'}
+    else if(AD&&AD.st==='retry'){tx='Watch again';cl+=' mint';hint='You came back too early. Watch for 15 seconds.'}
+    else if(adBusy){tx='Loading…';cl+=' off';dis=true}
     return '<div class="gl row" style="padding:12px"><div class="ic ad"><i class="fa-solid fa-clapperboard"></i></div><div class="rm"><b>Ad #'+(aw()+i+1)+'</b><span class="rw">+'+fmt(ar())+'</span><small>'+hint+'</small></div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="ad('+i+')">'+tx+'</button></div>'}).join('')}
-async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||(adTok&&i!==adIdx))return;adBusy=true;adIdx=i;
-  try{
-    if(adTok){adLbl='Claiming…';renderAds();let c=null;
-      for(let k=0;k<4;k++){c=await api('/api/ad/claim',{token:adTok});if(c.ok||!/not confirmed/i.test(c.error||''))break;adLbl='Confirming…';renderAds();await sleep(2000)}
-      if(!c.ok){const m=c.error||'Error';
-        if(/not confirmed/i.test(m)){adFails++;if(adFails>=2){adTok=null;adFails=0;toast('Ad was not confirmed. Please open a new ad.')}else toast('Ad not confirmed yet. Wait a few seconds and tap Claim again.')}
-        else{toast(m);if(/expired|invalid|full ad|too early|not completed/i.test(m))adTok=null}
-        return}
-      adTok=null;adFails=0;setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' $GOLD claimed!')}
-    adLbl='Loading…';renderAds();const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
-    const fn=window[CFG.AD];if(!DEMO&&typeof fn!=='function')return toast('Ad not available. Try again later.');
-    if(!DEMO)try{await Promise.race([fn({type:'preload',ymid:s.token}),sleep(8000)])}catch(e){}
-    const t0=Date.now();if(!DEMO){try{await fn({ymid:s.token})}catch(e){return toast('Ad was not completed. Try again.')}}
-    let left;while((left=Math.ceil((CFG.AD_MS+500-(Date.now()-t0))/1000))>0){adLbl='Wait '+left+'s';renderAds();await sleep(400)}
-    adTok=s.token;adTokAt=Date.now();adFails=0;toast('Ad watched. Now tap Claim.')
-  }finally{adBusy=false;if(!adTok)adIdx=-1;renderAds()}}
+async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||adClaiming||(AD&&i!==AD.i))return;
+  if(AD&&AD.st==='ready'){adClaiming=true;renderAds();const c=await api('/api/ad/claim',{token:AD.tok});adClaiming=false;
+    if(!c.ok){const m=c.error||'Error';toast(m);if(/15 seconds/i.test(m)){AD.st='retry';adSave()}else if(/expired|invalid|already/i.test(m)){AD=null;adSave()}return renderAds()}
+    AD=null;adSave();setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' $GOLD claimed!')}
+  adBusy=true;renderAds();
+  try{const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
+    AD={tok:s.token,i:i,t0:Date.now(),st:'open',away:0};adSave();open_(CFG.AD_LINK)
+  }finally{adBusy=false;renderAds()}}
 function openAds(){go('tasks');seg('a');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('d-ads').classList.add('on')}
 function seg(k){$('pt').style.display=k==='t'?'':'none';$('pa').style.display=k==='a'?'':'none';$('sg1').classList.toggle('on',k==='t');$('sg2').classList.toggle('on',k==='a')}
 
@@ -560,7 +564,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if($
 setInterval(()=>refresh(),60000);
 
 $('rl').value='https://t.me/'+CFG.BOT+'?start='+UID;
-const nm=(tu&&tu.first_name)||'Guest';$('un').textContent=nm;$('av').textContent=nm.charAt(0).toUpperCase();$('uid').textContent='ID '+UID+(DEMO?' · demo':'');
+const nm=(tu&&tu.first_name)||'Guest';$('un').textContent=nm;$('av').textContent=nm.charAt(0).toUpperCase();$('uid').textContent='ID '+UID;
 $('hl-name').textContent='Hi '+nm;
 chips('sw-coins','selSw');chips('wd-coins','selWd');
 
