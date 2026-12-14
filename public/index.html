@@ -518,7 +518,124 @@ body[data-p] .dk.on{border-radius:22px;color:var(--ink);background:rgba(255,255,
 @media(max-height:680px){.qm{padding:8px 8px 13px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .gl,.bp,.qm,.ovw,.hd,.dock>div,.sheet>div,#toast{background:rgba(255,255,255,.88)}}
-</style>
+
+/* =================== DASHBOARD (gold + black) =================== */
+.hd,body .hd,body[data-p=home] .hd{display:flex;align-items:center;gap:10px}
+body[data-p=cash] .hd{display:none}
+body[data-p=home]{--ink:#111216;--muted:#5d5f6b}
+body[data-p=home] .bg{display:none!important}
+body[data-p=home]{background:radial-gradient(130% 9% at 0 100%,#c9901f 0 60%,transparent 61%) fixed,radial-gradient(140% 11% at 100% 100%,#17171b 0 62%,#e9b343 63% 66%,transparent 67%) fixed,linear-gradient(#f4f3f6,#efeef2)}
+html{background:#f1f0f4}
+body[data-p=home] .hd{background:none;border:0;box-shadow:none;padding:4px 2px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.burger{width:36px;height:36px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 4px;border:0;background:none}
+.burger i{display:block;height:3.5px;border-radius:4px;background:currentColor;width:24px}.burger i:nth-child(2){width:17px}
+.brand .lg,body .brand .lg{display:block;width:46px;height:46px;border:0}
+.dots.bell,.dots.bell:active{width:40px;height:40px;background:none;box-shadow:none;color:inherit;font-size:23px;text-shadow:none}
+.me,body .me{width:42px;height:42px;padding:0;max-width:none;flex:none;display:grid;place-items:center;border-radius:50%;background:#e3e2e8;color:#111216;box-shadow:none}
+.me>i,body .me>i{background:none;color:#111216;font-size:19px;width:1.1em;height:1em}
+#t-home.on{gap:12px}
+
+.bcard{position:relative;overflow:hidden;border-radius:28px;padding:18px 20px 18px;color:#fff;border-bottom:4px solid #e0a62f;border-right:2px solid #e0a62f;
+  background:radial-gradient(60% 70% at 82% 42%,rgba(255,184,40,.38),transparent 70%),linear-gradient(135deg,#232327,#0e0e11);box-shadow:0 14px 26px rgba(20,16,6,.28)}
+.bcard::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-62px;height:84px;border-radius:50%;border-top:3px solid #f4c24e;background:linear-gradient(rgba(224,166,47,.5),transparent 40%);transform:rotate(-4deg);pointer-events:none}
+.bcard>div{position:relative;z-index:2}
+.bhead{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.bhead>i{color:#f7c13c;font-size:21px}
+#eye{width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.bnum{font-size:clamp(34px,11.4vw,50px);font-weight:800;letter-spacing:-1px;line-height:1.2;margin-top:6px;white-space:nowrap;text-shadow:0 3px 8px rgba(0,0,0,.6)}
+.bnum.l{font-size:clamp(29px,9.4vw,42px)}.bnum.xl{font-size:clamp(23px,7.2vw,32px)}
+.bcoin{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800;color:#ffd978;margin:4px 0 8px}
+.bcoin img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #f4c24e}
+.busd{display:inline-flex;align-items:center;gap:12px;padding:8px 20px;border-radius:99px;background:rgba(255,255,255,.12);font-weight:800;font-size:16px}
+.busd>i{color:#2ed36b}.busd>i.dn{color:#ff5d67}
+.bart{position:absolute;z-index:1;right:4px;bottom:0;width:37%;max-width:175px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);padding:7px;border-radius:28px;background:#fff;box-shadow:0 10px 24px rgba(30,25,45,.10),inset 0 0 0 1px #fff}
+.tiles button{min-width:0;border:0;background:linear-gradient(#fff,#f6f5f8);padding:11px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:16px;box-shadow:inset 0 -1px 0 #e6e4ea,inset -1px 0 0 #e6e4ea}
+.tiles button:active{transform:scale(.96)}
+.tiles .o{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:21px;color:#fff;margin-bottom:5px;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:0 6px 12px color-mix(in srgb,var(--b) 40%,transparent),inset 0 2px 3px rgba(255,255,255,.5)}
+.c-y{--a:#ffcb45;--b:#ee9a00}.c-p{--a:#8b6bff;--b:#5a2fe0}.c-g{--a:#4fd06a;--b:#16943a}.c-b{--a:#4a7bff;--b:#1b3fc4}.c-t{--a:#6ccf84;--b:#2f8f4e}.c-o{--a:#ffa726;--b:#ee6c00}
+.tiles b{font-size:clamp(12px,3.7vw,14.5px);font-weight:800;white-space:nowrap}.tiles b i{font-size:9px;color:#8b8d98;margin-left:3px}
+.tiles small{font-size:clamp(9.5px,2.8vw,11.5px);color:#5d5f6b;font-weight:600;white-space:nowrap}
+
+.ovd{border-radius:26px;padding:14px 12px 13px;color:#fff;background:linear-gradient(160deg,#27272c,#121215);border-bottom:2px solid #e0a62f;box-shadow:0 12px 22px rgba(20,16,6,.22)}
+.ohead,.ahead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}
+.ohead>span>i{color:#f7bd3a;font-size:21px;margin:0 10px 0 6px}
+.ohead button{border:0;border-radius:99px;padding:8px 16px;font-weight:800;font-size:12.5px;cursor:pointer;color:#14120c;background:linear-gradient(#ffe39a,#f7c257)}
+.ocols{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;text-align:center}
+.ocols>div+div{border-left:1px solid #45454d}
+.ocols i{font-size:24px;height:28px}.ocols b{display:block;font-size:22px;font-weight:800}.ocols small{font-size:11.5px;font-weight:600}
+
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:24px}
+.slides::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;gap:10px;padding:12px 12px;min-height:92px;background:linear-gradient(105deg,#fff0d0,#fbdc9a 60%,#f2c46a)}
+.sl>div{flex:1;min-width:0}.sl b{display:block;font-size:16px;font-weight:800}.sl small{display:block;font-size:11px;font-weight:600}
+.sl button{border:0;border-radius:99px;padding:12px 16px;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(#3a2a14,#140e06);box-shadow:0 4px 0 #000,0 8px 12px rgba(60,35,0,.3);cursor:pointer;white-space:nowrap;margin-bottom:4px}
+.sl button:active{transform:translateY(4px);box-shadow:none}
+.gift{width:68px;height:66px;flex:none;filter:drop-shadow(0 5px 6px rgba(120,70,0,.3))}
+.sdots{display:flex;justify-content:center;gap:12px;margin:-4px 0}
+.sdots i{width:8px;height:8px;border-radius:50%;background:#cbcad2}.sdots i.on{background:#eda91f}
+
+.act{border-radius:24px;padding:12px 14px 6px;background:#fff;box-shadow:0 8px 20px rgba(30,25,45,.08)}
+.ahead{padding-bottom:9px;border-bottom:1px solid #ebe9ef}.ahead>span>i{color:#f2a814;margin-right:10px}
+.ahead button{border:0;background:none;font-weight:800;font-size:12.5px;cursor:pointer}
+.box{background:#fff;color:#111216;border-radius:20px;padding:6px 14px}
+.ar{display:flex;align-items:center;gap:12px;padding:9px 0}.ar+.ar{border-top:1px solid #ebe9ef}
+.ar>span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(#4fd06a,#16943a);flex:none}
+.ar>div{flex:1;min-width:0}.ar b{display:block;font-size:13.5px}.ar small{display:block;font-size:11px;color:#5d5f6b;font-weight:600}
+.ar em{font-style:normal;font-size:11px;font-weight:700;color:#14893a;white-space:nowrap}
+#t-home>#ci-card{margin-top:0;background:#fff;border:0;box-shadow:0 8px 20px rgba(30,25,45,.08);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* bottom bar */
+.dock>div,body .dock>div{grid-template-columns:repeat(5,1fr);background:#fff;border:0;padding:0 8px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px rgba(20,16,30,.22)}
+#d-swap{display:none}
+.dk,body .dk{color:#111216;height:54px;align-self:center;box-shadow:inset 1px 0 0 #e4e2e9}
+#d-home,#d-tasks{box-shadow:none}
+.dk i,body .dk i{width:28px;height:24px;font-size:21px;background:none;box-shadow:none;color:#111216;border-radius:0}
+.dk.on,body .dk.on,body[data-p] .dk.on{height:58px;border-radius:30px;background:linear-gradient(#ffe08a,#f6bf45);box-shadow:0 4px 10px rgba(200,140,10,.35),inset 0 2px 0 rgba(255,255,255,.6)}
+.dk.on i{transform:none}
+@media(max-width:350px){.bart{opacity:.55}}
+
+/* ============ PURANA 3D WATER-GLASS BACKGROUND + NAYA DESIGN ============ */
+body[data-p=home] .bg{display:block!important}
+body[data-p=home]{background:none;--ink:#14182b;--muted:#3f4761}
+html{background:#8d93aa}
+
+/* paani jaisi roshni jo dheere dheere chalti hai */
+body::after{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;
+  background:radial-gradient(34% 18% at 22% 28%,rgba(255,255,255,.30),transparent 70%),radial-gradient(28% 22% at 78% 46%,rgba(190,225,255,.30),transparent 70%),radial-gradient(40% 16% at 45% 74%,rgba(255,220,170,.24),transparent 70%);
+  animation:water 12s ease-in-out infinite alternate}
+@keyframes water{to{transform:translate3d(6%,-5%,0) scale(1.12)}}
+
+/* har panel: shisha */
+body[data-p=home] .hd,.tiles,.act,#t-home>#ci-card,.dock>div,body .dock>div,.box{
+  background:var(--glass);border:1px solid rgba(255,255,255,.65);box-shadow:var(--raise);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+body[data-p=home] .hd{padding:8px 10px;border-radius:24px}
+
+/* gold-black cards: kaala shisha */
+.bcard{background:radial-gradient(60% 70% at 82% 42%,rgba(255,184,40,.38),transparent 70%),linear-gradient(135deg,rgba(32,32,42,.86),rgba(12,12,18,.78));
+  border-top:1px solid rgba(255,255,255,.55);border-left:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ovd{background:linear-gradient(160deg,rgba(36,36,48,.82),rgba(14,14,22,.74));border-top:1px solid rgba(255,255,255,.5);border-left:1px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+
+/* 6 buttons: 3D shishe ke */
+.tiles{gap:8px;padding:9px 9px 13px}
+.tiles button{background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.48));border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 4px 0 rgba(92,92,130,.45),0 8px 14px rgba(30,24,50,.18),inset 0 2px 0 #fff;transition:transform .12s,box-shadow .12s}
+.tiles button:active{transform:translateY(4px);box-shadow:0 0 0 rgba(92,92,130,.45),inset 0 2px 0 #fff}
+.tiles small,.tiles b i{color:#3f4761}
+
+.sl{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9)}
+.slides{box-shadow:var(--raise);flex:none}
+.sdots i{background:rgba(255,255,255,.55)}.sdots i.on{background:#ffcf4d}
+.ahead{border-color:rgba(20,24,43,.14)}
+.ar+.ar{border-color:rgba(20,24,43,.12)}
+.act .emp{color:#3f4761}
+.sheet .box{background:rgba(255,255,255,.75)}
+.dk,body .dk{box-shadow:inset 1px 0 0 rgba(20,24,43,.14)}
+#d-home,#d-tasks{box-shadow:none}
+.dock>div,body .dock>div{background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,255,255,.70))}</style>
 </head>
 <body data-p="home">
 <svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -574,43 +691,52 @@ body[data-p] .dk.on{border-radius:22px;color:var(--ink);background:rgba(255,255,
 
 <main id="app">
 <header class="hd">
+  <button class="burger" onclick="sheet('menu')" aria-label="Menu"><i></i><i></i><i></i></button>
   <div class="brand"><img class="lg" data-logo alt="">$GOLD COIN</div>
-  <div class="me" onclick="sheet('me')"><i id="av">U</i><div><small id="uid">ID</small><b id="un">Guest</b></div></div>
-  <button class="dots" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-ellipsis-vertical"></i><em></em></button>
+  <button class="dots bell" onclick="sheet('alerts')" aria-label="Alerts"><i class="fa-regular fa-bell"></i><em></em></button>
+  <div class="me" onclick="sheet('me')"><i class="fa-solid fa-user"></i><span hidden><i id="av">U</i><small id="uid">ID</small><b id="un">Guest</b></span></div>
 </header>
 
 <!-- HOME -->
 <section class="tab on" id="t-home">
- <div id="fit">
-  <div class="top">
-    <h2>Dash<span>board</span></h2>
-    <button class="dots" onclick="sheet('menu')" aria-label="Menu"><i class="fa-solid fa-ellipsis-vertical"></i><em></em></button>
+  <div class="bcard">
+    <div class="bhead"><i class="fa-solid fa-crown"></i> Total Balance <button id="eye" onclick="toggleBal()" aria-label="Show or hide balance"><i class="fa-regular fa-eye"></i></button></div>
+    <div class="bnum" id="h-bal">0</div>
+    <div class="bcoin"><img data-logo alt="">$GOLD Coin</div>
+    <div class="busd"><span id="h-usd">≈ $0.00</span><i class="fa-solid fa-arrow-trend-up" id="h-trend"></i></div>
+    <svg class="bart" viewBox="0 0 200 220" aria-hidden="true"><defs><linearGradient id="g1bart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f4b524"/><stop offset="1" stop-color="#9a5c00"/></linearGradient>
+<linearGradient id="g2bart" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c98207"/></linearGradient></defs><ellipse cx="100" cy="200" rx="96" ry="18" fill="#5a3600"/><path d="M4 184v16c0 24 192 24 192 0v-16z" fill="#a66a05"/><ellipse cx="100" cy="184" rx="96" ry="18" fill="url(#g1bart)"/><ellipse cx="100" cy="182" rx="74" ry="12" fill="#7a4c00"/><circle cx="106" cy="96" r="86" fill="#8a5200"/><circle cx="98" cy="94" r="86" fill="url(#g1bart)"/><circle cx="98" cy="94" r="67" fill="url(#g2bart)" stroke="#fff3b0" stroke-width="3"/>
+<path d="M72 68l-5-27 17 13 14-22 14 22 17-13-5 27z" fill="#fff0a0" stroke="#a96b00" stroke-width="3" stroke-linejoin="round"/>
+<text x="98" y="138" font-size="84" font-weight="800" text-anchor="middle" font-family="Arial,sans-serif" fill="#fff0a0" stroke="#a96b00" stroke-width="4">G</text></svg>
   </div>
-  <div class="bp bal"><header><i class="fa-solid fa-crown"></i> Total balance</header>
-  <div class="hero">
-    <svg class="st1" viewBox="0 0 100 118" aria-hidden="true"><path d="M4 100v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="100" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 89v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="89" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 78v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="78" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 67v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="67" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 56v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="56" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 45v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="45" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 34v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="34" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="30" y="39" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text><path d="M42 104v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="104" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 93v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="93" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 82v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="82" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 71v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="71" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="68" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text></svg><svg class="st2" viewBox="0 0 100 118" aria-hidden="true"><path d="M4 100v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="100" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 89v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="89" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 78v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="78" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 67v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="67" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 56v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="56" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 45v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="45" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M4 34v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="30" cy="34" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="30" y="39" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text><path d="M42 104v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="104" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 93v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="93" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 82v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="82" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><path d="M42 71v8c0 12 52 12 52 0v-8" fill="#e58e00"/><ellipse cx="68" cy="71" rx="26" ry="9" fill="#ffc21c" stroke="#ffe27a" stroke-width="2"/><text x="68" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#b86a00">$</text></svg>
-    <div class="n" id="h-bal">0</div>
-    <div class="coinline"><img class="lg" data-logo alt="">$GOLD Coin</div>
-    <div class="pill" id="h-usd">≈ $0.00</div>
+  <div class="tiles">
+    <button onclick="go('tasks')"><span class="o c-y"><i class="fa-solid fa-bolt"></i></span><b>Earn <i class="fa-solid fa-chevron-right"></i></b><small>Complete tasks</small></button><button onclick="openAds()"><span class="o c-p"><i class="fa-solid fa-play"></i></span><b>Watch Ads <i class="fa-solid fa-chevron-right"></i></b><small>Earn more</small></button><button onclick="go('swap')"><span class="o c-g"><i class="fa-solid fa-right-left"></i></span><b>Swap <i class="fa-solid fa-chevron-right"></i></b><small>Exchange coins</small></button><button onclick="go('team')"><span class="o c-b"><i class="fa-solid fa-users"></i></span><b>Team <i class="fa-solid fa-chevron-right"></i></b><small>Invite friends</small></button><button onclick="go('cash')"><span class="o c-t"><i class="fa-solid fa-wallet"></i></span><b>Cash Out <i class="fa-solid fa-chevron-right"></i></b><small>Withdraw now</small></button><button onclick="toCheckin()"><span class="o c-o"><i class="fa-solid fa-gift"></i></span><b>Rewards <i class="fa-solid fa-chevron-right"></i></b><small>Daily bonus</small></button>
   </div>
-  </div>
-  <div class="qm">
-    <button onclick="go('tasks')"><span class="ic"><i class="fa-solid fa-bolt"></i></span><span class="lb">Earn</span></button>
-    <button onclick="openAds()"><span class="ic"><i class="fa-solid fa-play"></i></span><span class="lb">Watch Ads</span></button>
-    <button onclick="go('swap')"><span class="ic"><i class="fa-solid fa-right-left"></i></span><span class="lb">Swap</span></button>
-    <button onclick="go('team')"><span class="ic"><i class="fa-solid fa-users"></i></span><span class="lb">Team</span></button>
-    <button onclick="go('cash')"><span class="ic"><i class="fa-solid fa-sack-dollar"></i></span><span class="lb">Cash out</span></button>
-    <button onclick="copyL();go('team')"><span class="ic"><i class="fa-solid fa-link"></i></span><span class="lb">Invite</span></button>
-  </div>
-  <div class="ovw"><div class="head"><i class="fa-solid fa-chart-simple"></i> Overview</div>
-    <div class="cols">
-      <div><i class="fa-solid fa-users" style="color:#0b63e0"></i><b id="h-ref">0</b><small>Friends</small></div>
+  <div class="ovd">
+    <div class="ohead"><span><i class="fa-solid fa-chart-simple"></i> Overview</span><button onclick="showDetails()">View Details <i class="fa-solid fa-arrow-right"></i></button></div>
+    <div class="ocols">
+      <div><i class="fa-solid fa-users" style="color:#f7bd3a"></i><b id="h-ref">0</b><small>Friends</small></div>
       <div><i class="fa-brands fa-youtube" style="color:#f0232b"></i><b id="h-ads">0</b><small>Ads watched</small></div>
-      <div><i class="fa-solid fa-circle-check" style="color:#12b04a"></i><b id="h-task">0</b><small>Tasks done</small></div>
+      <div><i class="fa-solid fa-circle-check" style="color:#1fbf55"></i><b id="h-task">0</b><small>Tasks done</small></div>
     </div>
   </div>
- </div>
-  <div class="gl"><span class="rib"><i class="fa-solid fa-calendar-check"></i> Daily check-in</span>
+  <div class="slides" id="slides" onscroll="slideDots()">
+    <div class="sl"><svg class="gift" viewBox="0 0 110 100" aria-hidden="true"><path d="M12 42h86v48q0 6-6 6H18q-6 0-6-6z" fill="#e9a62a"/><path d="M12 42h34v54H18q-6 0-6-6z" fill="#f6c45a"/><rect x="6" y="28" width="98" height="19" rx="5" fill="#ffd879"/><path d="M46 28h16v68H46z" fill="#b97400"/><path d="M54 29C36 30 18 20 26 9s26 4 28 20C56 13 74-2 82 9s-10 21-28 20z" fill="none" stroke="#c98207" stroke-width="7" stroke-linejoin="round"/></svg><div><b>Daily Rewards</b><small>Claim your daily bonus now!</small></div><button id="bn-claim" onclick="claimDaily()">Claim <i class="fa-solid fa-chevron-right"></i></button></div>
+    <div class="sl"><svg class="gift" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g1gift" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f4b524"/><stop offset="1" stop-color="#9a5c00"/></linearGradient>
+<linearGradient id="g2gift" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c98207"/></linearGradient></defs><circle cx="106" cy="96" r="86" fill="#8a5200"/><circle cx="98" cy="94" r="86" fill="url(#g1gift)"/><circle cx="98" cy="94" r="67" fill="url(#g2gift)" stroke="#fff3b0" stroke-width="3"/>
+<path d="M72 68l-5-27 17 13 14-22 14 22 17-13-5 27z" fill="#fff0a0" stroke="#a96b00" stroke-width="3" stroke-linejoin="round"/>
+<text x="98" y="138" font-size="84" font-weight="800" text-anchor="middle" font-family="Arial,sans-serif" fill="#fff0a0" stroke="#a96b00" stroke-width="4">G</text></svg><div><b>Invite Friends</b><small>Copy your referral link</small></div><button onclick="copyL();go('team')">Invite <i class="fa-solid fa-chevron-right"></i></button></div>
+    <div class="sl"><svg class="gift g2" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g1gift g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f4b524"/><stop offset="1" stop-color="#9a5c00"/></linearGradient>
+<linearGradient id="g2gift g2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c98207"/></linearGradient></defs><circle cx="106" cy="96" r="86" fill="#8a5200"/><circle cx="98" cy="94" r="86" fill="url(#g1gift g2)"/><circle cx="98" cy="94" r="67" fill="url(#g2gift g2)" stroke="#fff3b0" stroke-width="3"/>
+<path d="M72 68l-5-27 17 13 14-22 14 22 17-13-5 27z" fill="#fff0a0" stroke="#a96b00" stroke-width="3" stroke-linejoin="round"/>
+<text x="98" y="138" font-size="84" font-weight="800" text-anchor="middle" font-family="Arial,sans-serif" fill="#fff0a0" stroke="#a96b00" stroke-width="4">G</text></svg><div><b>Watch Ads</b><small>Earn more $GOLD</small></div><button onclick="openAds()">Watch <i class="fa-solid fa-chevron-right"></i></button></div>
+  </div>
+  <div class="sdots" id="sdots"><i class="on"></i><i></i><i></i></div>
+  <div class="act">
+    <div class="ahead"><span><i class="fa-solid fa-bolt"></i> Recent Activity</span><button onclick="showActivity()">See All <i class="fa-solid fa-arrow-right"></i></button></div>
+    <div id="h-act"></div>
+  </div>
+  <div class="gl" id="ci-card"><span class="rib"><i class="fa-solid fa-calendar-check"></i> Daily check-in</span>
     <p class="mu">Check in every day and claim <b>100,000</b> <img class="lg" data-logo alt=""> $GOLD in 7 days.</p>
     <div class="ci" id="ci-days"></div>
     <button class="gb sun" id="ci-btn" onclick="checkin()">Claim</button>
@@ -822,9 +948,37 @@ function renderAll(){if(!S)return;const b=balances();
   $('tr1').innerHTML=sh(rw('task',BD.task))+' '+U();$('ar1').innerHTML=fmt(BD.ad)+' '+U();
   renderTasks();renderTeam();renderAds();renderSwap();renderCash();renderHome();renderCheckin()}
 
+/* ===== dashboard: activity, eye, slides ===== */
+const HK='gd_hide_'+UID,LK='gd_act_'+UID;
+const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let balHidden=lsGet(HK,'')==='1',lastPx=0,trend=0;
+/* har kamyab kaam yahan record hota hai (isi phone par) */
+function logA(t,s,i){let l=[];try{l=JSON.parse(lsGet(LK,'[]'))}catch(e){}l.unshift({t:t,s:s,i:i,at:Date.now()});lsSet(LK,JSON.stringify(l.slice(0,30)));renderActivity()}
+function actList(){let l=[];try{l=JSON.parse(lsGet(LK,'[]'))}catch(e){}
+  ((S&&S.referrals)||[]).forEach(r=>{const at=Date.parse(r&&r.date);if(r&&r.id&&at)l.push({t:'Friend Joined',s:'Bonus +'+fmt(bz(r))+' $GOLD',i:'fa-user-plus',at:at})});
+  ((S&&S.withdrawals)||[]).forEach(w=>{const at=Date.parse(w.date),c=COINS[w.coin]?w.coin:'babydoge';if(at&&!l.some(x=>x.i==='fa-wallet'&&Math.abs(x.at-at)<120000))l.push({t:'Withdrawal '+wst(w)[2],s:fmtC(w.amount,c)+' '+COINS[c].sym,i:'fa-wallet',at:at})});
+  return l.sort((a,b)=>b.at-a.at)}
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
+const aRow=x=>'<div class="ar"><span><i class="fa-solid '+esc(x.i)+'"></i></span><div><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></div><em>'+ago(x.at)+'</em></div>';
+function renderActivity(){const l=actList();$('h-act').innerHTML=l.length?aRow(l[0]):'<div class="emp">No activity yet. Complete a task to start.</div>'}
+function openSheet(t,h){$('sh-t').textContent=t;$('sh-b').innerHTML=h;$('sheet').classList.add('show')}
+function showActivity(){const l=actList();openSheet('Recent Activity',l.length?'<div class="box">'+l.slice(0,30).map(aRow).join('')+'</div>':'<div class="emp">No activity yet.</div>')}
+function showDetails(){if(!S)return;const f=(S.referrals||[]).filter(r=>r&&r.id),kv=(a,b)=>'<div class="kv"><span>'+a+'</span><b>'+b+'</b></div>';
+  openSheet('Overview','<div class="box">'+kv('Friends',f.length)+kv('Active friends',f.filter(act).length)+kv('Referral bonus',fmt(f.reduce((t,r)=>t+bz(r),0))+' $GOLD')+kv('Ads watched',fmt(aw()))+kv('Earned from ads',$('ae').textContent.replace('$GOLD','').trim()+' $GOLD')+kv('Tasks done',$('h-task').textContent)+kv('Check-in days',Math.min(+((S.checkin||{}).claimed)||0,7)+' / 7')+'</div>')}
+function toggleBal(){balHidden=!balHidden;lsSet(HK,balHidden?'1':'');renderHome()}
+function toCheckin(){$('ci-card').scrollIntoView({behavior:'smooth',block:'center'})}
+const canCi=()=>!!(S&&S.checkin&&S.checkin.canClaim!==false&&(+S.checkin.claimed||0)<7);
+function claimDaily(){canCi()?checkin():toCheckin()}
+function slideDots(){const el=$('slides'),i=Math.round(el.scrollLeft/el.clientWidth);$('sdots').querySelectorAll('i').forEach((d,n)=>d.classList.toggle('on',n===i))}
 /* ===== home dashboard ===== */
 function renderHome(){if(!S)return;const b=balances(),l=(S.referrals||[]).filter(r=>r&&r.id);
-  $('h-bal').textContent=num(b.zex,2);$('h-usd').textContent=coinOk('zex')?'≈ '+usd(b.zex*cpx('zex')):'≈ —';
+  const v=balHidden?'••••••':num(b.zex,2),el=$('h-bal');el.textContent=v;el.className='bnum'+(v.length>13?' xl':v.length>10?' l':'');
+  $('h-usd').textContent=balHidden?'≈ ••••':coinOk('zex')?'≈ '+usd(b.zex*cpx('zex')):'≈ —';
+  $('eye').innerHTML='<i class="fa-regular '+(balHidden?'fa-eye-slash':'fa-eye')+'"></i>';
+  /* arrow sirf tab jab price waqai badle */
+  if(coinOk('zex')){const p=cpx('zex');if(lastPx&&p!==lastPx)trend=p>lastPx?1:-1;lastPx=p}
+  const tr=$('h-trend');tr.style.display=trend?'':'none';tr.className='fa-solid '+(trend<0?'fa-arrow-trend-down dn':'fa-arrow-trend-up');
+  $('bn-claim').innerHTML=(canCi()?'Claim':'View')+' <i class="fa-solid fa-chevron-right"></i>';renderActivity();
   $('h-ref').textContent=l.length;$('h-ads').textContent=aw();$('h-task').textContent=CFG.TASKS.filter(t=>S.tasks&&S.tasks[t[0]]).length+' / '+CFG.TASKS.length;bellDot()}
 
 /* ===== daily check-in (7 din, kul 100,000 $GOLD) ===== */
@@ -834,7 +988,7 @@ function renderCheckin(){if(!S)return;const c=S.checkin||{},n=Math.min(+c.claime
   const b=$('ci-btn');b.disabled=!can||!S.checkin;b.className='gb '+(can&&S.checkin?'sun':'off');
   b.innerHTML=!S.checkin?'Server update required':can?'<i class="fa-solid fa-calendar-check"></i> Claim day '+(n+1)+' (+'+fmt(CI[n])+')':'Come back tomorrow'}
 async function checkin(){if(!S||!S.isVerified)return gate(true);if(busy)return;busy=true;const r=await api('/api/checkin',{});busy=false;
-  if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}setState(r.data);toast('+'+fmt(r.reward||0)+' '+U()+' check-in claimed!',true)}
+  if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}logA('Daily Check-in','You earned +'+fmt(r.reward||0)+' $GOLD','fa-gift');setState(r.data);toast('+'+fmt(r.reward||0)+' '+U()+' check-in claimed!',true)}
 
 /* ===== tasks ===== */
 const TS={};
@@ -847,9 +1001,9 @@ function renderTasks(){$('tasks').innerHTML=CFG.TASKS.map(([id,ty,name])=>{
   return '<div class="row"><div class="ic '+ty+'"><i class="fa-brands fa-'+(ty==='yt'?'youtube':'telegram')+'"></i></div><div class="rm"><b>'+name+'</b><span class="rw">+'+sh(rw('task',BD.task))+'</span>'+(ty==='yt'?'<small>Subscribe, submit, then claim.</small>':'')+'</div><button class="'+cl+'" '+(dis?'disabled':'')+' onclick="task(\''+id+'\')">'+tx+'</button></div>'}).join('')}
 async function task(id){if(!S||!S.isVerified)return gate(true);if(busy)return;const T=CFG.TASKS.find(x=>x[0]===id),ty=T[1],link=T[3];
   if(ty==='tg'){if(TS[id]!=='C'){open_(link);TS[id]='C';return renderTasks()}
-    busy=true;const r=await api('/api/task',{taskId:id});busy=false;if(!r.ok){TS[id]=null;renderTasks();return toast(r.error||'Error')}setState(r.data);return toast('+'+sh(rw('task',BD.task))+' '+U()+' claimed!',true)}
+    busy=true;const r=await api('/api/task',{taskId:id});busy=false;if(!r.ok){TS[id]=null;renderTasks();return toast(r.error||'Error')}logA('Task Completed','You earned +'+sh(rw('task',BD.task))+' $GOLD','fa-circle-check');setState(r.data);return toast('+'+sh(rw('task',BD.task))+' '+U()+' claimed!',true)}
   const pr=S.proof&&S.proof.task;if(pr&&pr!==id)return toast('Claim your pending reward first.');
-  if(pr===id){busy=true;const r=await api('/api/yt/claim',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);return toast('+'+sh(rw('task',BD.task))+' '+U()+' claimed!',true)}
+  if(pr===id){busy=true;const r=await api('/api/yt/claim',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;logA('Task Completed','You earned +'+sh(rw('task',BD.task))+' $GOLD','fa-circle-check');setState(r.data);return toast('+'+sh(rw('task',BD.task))+' '+U()+' claimed!',true)}
   if(TS[id]!=='O'){open_(link);TS[id]='O';return renderTasks()}
   busy=true;const r=await api('/api/yt/submit',{taskId:id});busy=false;if(!r.ok){toast(r.error||'Error');if(r.data)setState(r.data);return}TS[id]=null;setState(r.data);toast('Submitted. Now tap Claim.')}
 
@@ -897,7 +1051,7 @@ async function showRewardAd(){
 async function ad(i){if(!S||!S.isVerified)return gate(true);if(adBusy||busy||adClaiming||(AD&&i!==AD.i))return;
   if(AD&&AD.st==='ready'){adClaiming=true;renderAds();const c=await api('/api/ad/claim',{token:AD.tok});adClaiming=false;
     if(!c.ok){const m=c.error||'Error';toast(m);if(/15 seconds/i.test(m)){AD.st='retry';adSave()}else if(/expired|invalid|already/i.test(m)){AD=null;adSave()}return renderAds()}
-    AD=null;adSave();setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' '+U()+' claimed!',true)}
+    AD=null;adSave();logA('Ad Reward','You earned +'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' $GOLD','fa-play');setState(c.data);return toast('+'+fmt(c.rewardZex!=null?c.rewardZex:(c.reward||ar()))+' '+U()+' claimed!',true)}
   adBusy=true;renderAds();
   try{const s=await api('/api/ad/start',{});if(!s.ok)return toast(s.error||'Error');
     AD={tok:s.token,i:i,st:'showing'};adSave();showRewardAd()
@@ -929,7 +1083,7 @@ async function doSwap(){if(!S||!S.isVerified)return gate(true);if(!isMulti())ret
   if(!(await confirmBox({h:'Confirm swap',ok:'Swap',no:'Cancel',rows:[['You pay',fmtC(z,'zex')+' '+U()],['You receive (est.)',num(est,COINS[c].dp)+' '+COINS[c].sym]],warn:'Final amount is calculated by the server at the live price.'})))return;
   swBusy=true;renderSwap();const r=await api('/api/convert',{coin:c,zex:z,quote:q});swBusy=false;
   if(!r.ok){toast(r.error||'Swap failed');if(r.data)setState(r.data);else renderSwap();return}
-  setState(r.data);$('sw-amt').value='';renderSwap();toast('Swapped '+fmtC(z,'zex')+' '+U()+' → '+num(r.result?r.result.amount:est,COINS[c].dp)+' '+COINS[c].sym,true)}
+  logA('Swap','You swapped '+fmtC(z,'zex')+' $GOLD to '+COINS[c].sym,'fa-right-left');setState(r.data);$('sw-amt').value='';renderSwap();toast('Swapped '+fmtC(z,'zex')+' '+U()+' → '+num(r.result?r.result.amount:est,COINS[c].dp)+' '+COINS[c].sym,true)}
 
 /* ===== team ===== */
 const date=d=>{const x=new Date(d);return isNaN(x)?'-':x.toLocaleDateString()};
@@ -987,10 +1141,10 @@ async function withdraw(){if(!S||!S.isVerified)return gate(true);if(!isMulti())r
   if(m<mn)return toast('Minimum is '+fmtC(mn,c)+' '+co.sym+'.');if(m>balances()[c]+1e-9)return toast('Insufficient '+co.sym+' balance.');
   if(busy||!(await confirmBox({h:'Confirm your withdrawal',ok:'Confirm',no:'Re-enter',rows:[['Wallet address',esc(a)],['Amount',fmtC(m,c)+' '+co.sym],['Network',esc(co.net)]],warn:'A wrong address or network means lost funds.'})))return;
   busy=true;const r=await api('/api/withdraw',{coin:c,amount:m,address:a});busy=false;
-  if(!r.ok)return toast(r.error||'Error');setState(r.data);$('wa').value='';toast('Withdrawal request sent!')}
+  if(!r.ok)return toast(r.error||'Error');logA('Withdrawal Requested',fmtC(m,c)+' '+co.sym,'fa-wallet');setState(r.data);$('wa').value='';toast('Withdrawal request sent!')}
 
 /* ===== nav + verify ===== */
-const NAV=[['home','fa-house','Home'],['tasks','fa-bolt','Earn'],['ads','fa-circle-play','Ads'],['swap','fa-right-left','Swap'],['team','fa-user-group','Team'],['cash','fa-sack-dollar','Cash']];
+const NAV=[['home','fa-house','Home'],['tasks','fa-bolt','Earn'],['ads','fa-circle-play','Ads'],['swap','fa-right-left','Swap'],['team','fa-user-group','Team'],['cash','fa-wallet','Cash']];
 $('dock').innerHTML=NAV.map(n=>'<a class="dk" id="d-'+n[0]+'" onclick="'+(n[0]==='ads'?'openAds()':"go('"+n[0]+"')")+'"><i class="fa-solid '+n[1]+'"></i>'+n[2]+'</a>').join('');
 function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.dk').forEach(e=>e.classList.remove('on'));$('t-'+t).classList.add('on');$('d-'+t).classList.add('on');document.body.dataset.p=t;scrollTo(0,0);if(t==='home'||t==='team'||t==='cash'||t==='swap')refresh();if(t==='tasks')seg('t');if(t==='swap')renderSwap()}
 function gate(v){if(BLOCKED)return;$('gate').classList.toggle('show',v)}
