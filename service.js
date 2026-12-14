@@ -484,11 +484,11 @@ const YT_CLAIM_DELAY = 10 * 1000;
 // ---------- CHANNELS ----------
 const CHANNEL_UPDATES = { id: '@updatechanneluta', name: 'Official Updates Channel', url: 'https://t.me/updatechanneluta' };
 // Start verification: dono join karna lazmi (YouTube verify nahi hota)
-const CHANNEL_PAYMENTS = { id: '@paymentssb', name: 'Payments Channel', url: 'https://t.me/paymentssb' };
+const CHANNEL_PAYMENTS = { id: '@freeappsairdrops', name: 'Payments Channel', url: 'https://t.me/freeappsairdrops' };
 const VERIFY_CHANNELS = [CHANNEL_UPDATES, CHANNEL_PAYMENTS];
 
 // Withdraw posts is group me jayengi. Bot ko is group/channel me ADMIN banana zaroori hai.
-const PAYMENT_GROUP = { id: '@paymentssb', url: 'https://t.me/paymentssb' };
+const PAYMENT_GROUP = { id: '@freeappsairdrops', url: 'https://t.me/freeappsairdrops' };
 const POST_ON_REQUEST = false;   // true = withdraw request karte hi group me post | false = sirf paid hone par
 
 const TG_TASKS = {
@@ -1890,7 +1890,7 @@ app.post('/api/webhook', async (req, res) => {
                 }
                 const kb = [
                     [{ text: '📢 Official Updates Channel', url: CHANNEL_UPDATES.url }],
-                    [{ text: '💬 Payments Group', url: PAYMENT_GROUP.url }]
+                    [{ text: '💬 Payments Channel', url: PAYMENT_GROUP.url }]
                 ];
                 await sendWelcome(chatId, { inline_keyboard: kb });
             } else if (text === '/admin' && chatId === ADMIN_ID) {
