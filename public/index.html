@@ -989,12 +989,14 @@ document.querySelectorAll('[data-logo]').forEach(i=>i.src=CFG.LOGO);
 document.querySelectorAll('[data-logo-i]').forEach(i=>{i.style.background='center/cover url("'+CFG.LOGO+'")'});
 document.querySelectorAll('[data-bot]').forEach(i=>i.textContent='@'+CFG.BOT);
 const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#e1e6f0');tg.setBackgroundColor&&tg.setBackgroundColor('#e1e6f0');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
-const initData=(tg&&tg.initData)||'',tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=tu&&tu.id;
-/* SECURITY: app sirf Telegram ke andar khulegi. Server bhi Telegram ka signature check karta hai. */
-if(!initData||!UID){
-  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(160deg,#fff,#ffe7c4);color:#0f1d52;font-family:sans-serif"><div style="font-size:56px">&#128274;</div><h2 style="margin:14px 0 8px">Open in Telegram</h2><p style="margin:0 0 18px">This app works only inside Telegram.</p><a href="https://t.me/GoldCoinsAirdropTg_Bot" style="background:linear-gradient(180deg,#ffa869,#f26b1d);color:#fff;padding:13px 28px;border-radius:14px;text-decoration:none;font-weight:800;box-shadow:0 6px 0 #a8420a">Open Bot</a></div>';
-  throw new Error('Telegram only');
-}
+/* Telegram, Telegram X, Telegraph, Web... sab mein khulti hai. initData kai clients mein URL ke hash se aata hai. */
+function tgRaw(){try{if(tg&&tg.initData)return tg.initData;
+  for(const src of [location.hash.slice(1),location.search.slice(1)]){const v=new URLSearchParams(src).get('tgWebAppData');if(v)return v}
+  const w=sessionStorage.getItem('__telegram__initParams');if(w){const v=JSON.parse(w).tgWebAppData;if(v)return v}}catch(e){}return ''}
+const initData=tgRaw();
+let tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+if(!tu&&initData){try{tu=JSON.parse(new URLSearchParams(initData).get('user')||'null')}catch(e){}}
+const UID=(tu&&tu.id)||0;
 /* h = true ho to msg HTML hai (logo ke liye), warna plain text */
 function toast(m,h){const t=$('toast');t[h?'innerHTML':'textContent']=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3000)}
 function open_(u){try{if(tg&&tg.openTelegramLink&&u.indexOf('https://t.me/')===0)return tg.openTelegramLink(u);if(tg&&tg.openLink)return tg.openLink(u)}catch(e){}window.open(u,'_blank')}
