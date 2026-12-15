@@ -997,6 +997,21 @@ const initData=tgRaw();
 let tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
 if(!tu&&initData){try{tu=JSON.parse(new URLSearchParams(initData).get('user')||'null')}catch(e){}}
 const UID=(tu&&tu.id)||0;
+/* Sirf aam browser/website band. Telegram ke har client (Telegram, X, Telegraph, Web, Desktop) mein khulti hai.
+   Telegram ki kisi bhi ek nishani par app khul jati hai. Server phir bhi har request ka signature check karta hai. */
+const IN_TG=(()=>{try{
+  if(initData||UID)return true;
+  if(tg&&tg.platform&&tg.platform!=='unknown')return true;
+  if(/tgWebApp/i.test(location.hash+location.search))return true;
+  if(window.TelegramWebviewProxy||window.TelegramWebviewProxyProto||window.TelegramGameProxy)return true;
+  if(/Telegram|TGWebview/i.test(navigator.userAgent))return true;
+  try{if(window.parent!==window&&/telegram|t\.me/i.test(document.referrer))return true}catch(e){}
+  if(sessionStorage.getItem('__telegram__initParams'))return true;
+}catch(e){return true}return false})();
+if(!IN_TG){
+  document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:#e1e6f0;color:#2f3a54;font-family:system-ui,sans-serif"><div style="font-size:56px">&#128274;</div><h2 style="margin:14px 0 8px">Open in Telegram</h2><p style="margin:0 0 22px">This app works only inside Telegram.</p><a href="https://t.me/'+CFG.BOT+'" style="background:linear-gradient(180deg,#a98bfa,#6d3fe0);color:#fff;padding:14px 34px;border-radius:99px;text-decoration:none;font-weight:800;box-shadow:0 6px 0 #3b1d99">Open Bot</a></div>';
+  throw new Error('Not in Telegram');
+}
 /* h = true ho to msg HTML hai (logo ke liye), warna plain text */
 function toast(m,h){const t=$('toast');t[h?'innerHTML':'textContent']=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3000)}
 function open_(u){try{if(tg&&tg.openTelegramLink&&u.indexOf('https://t.me/')===0)return tg.openTelegramLink(u);if(tg&&tg.openLink)return tg.openLink(u)}catch(e){}window.open(u,'_blank')}
