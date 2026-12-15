@@ -462,8 +462,7 @@ const CHECKIN_ZEX = [10000, 10000, 10000, 10000, 15000, 20000, 25000].map(x => x
 const AD_REWARD = 0.2e6 * U;           // 200K $GOLD per ad
 const AD_MIN_WATCH_MS = 15 * 1000;     // Open ke baad itna time guzarna lazmi (server par check hota hai)
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
-const AD_MAX_PER_HOUR = 30;          // ek ghante me max verified ad claims
-const AD_MAX_PER_DAY = 300;         // ek din me max verified ad claims
+// Ads par ghante/din ki limit hata di gayi hai (unlimited)
 const AD_NEXT_MIN_MS = 2000;        // claim ke baad agla ad 2s se pehle open = script signal
 const MIN_REFS = 4;                    // withdraw ke liye kam az kam itne VERIFIED referrals
 const MIN_ADS = 4;                     // withdraw ke liye kam az kam itne Watch-Ads
@@ -1551,10 +1550,7 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
             }
             await AdSession.updateMany({ userId: u.id, status: 'OPEN' }, { $set: { status: 'EXPIRED' } });
         }
-        const hourN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 3600e3 } });
-        if (hourN >= AD_MAX_PER_HOUR) return { error: 'Ad limit reached for this hour. Please try again later.' };
-        const dayN = await AdSession.countDocuments({ userId: u.id, status: 'CLAIMED', claimedAt: { $gt: now - 86400e3 } });
-        if (dayN >= AD_MAX_PER_DAY) return { error: 'Daily ad limit reached. Please come back tomorrow.' };
+        // Ads unlimited: ghante / din ki koi limit nahi (15s watch, ek waqt me ek ad, aur 20/min rate limit baqi hain)
         const token = crypto.randomBytes(16).toString('hex');
         const txId = 'tx_' + crypto.randomBytes(8).toString('hex');
         await AdSession.create({ token, txId, userId: u.id, status: 'OPEN', startedAt: Date.now(), reward: AD_REWARD, ip: normIp(req.ip), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
