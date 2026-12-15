@@ -10,6 +10,7 @@
 <script src="//libtl.com/sdk.js" data-zone="12485649" data-sdk="show_12485649"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap">
 <style>
 /* =====================================================================
    GOLD COIN - DASHBOARD SYSTEM
@@ -635,7 +636,127 @@ body[data-p=home] .hd{padding:8px 10px;border-radius:24px}
 .sheet .box{background:rgba(255,255,255,.75)}
 .dk,body .dk{box-shadow:inset 1px 0 0 rgba(20,24,43,.14)}
 #d-home,#d-tasks{box-shadow:none}
-.dock>div,body .dock>div{background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,255,255,.70))}</style>
+.dock>div,body .dock>div{background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,255,255,.70))}
+/* ===================== 3D MOTION + 3D CLICK ===================== */
+.bcard,.tiles button,.ovd,.sl,.act,.gl,.bp,.as button{--rx:0deg;--ry:0deg}
+.tilt{transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--py,0px)) scale(var(--sc,1))!important;transition:transform .12s ease-out!important}
+.tilt.back{transition:transform .5s cubic-bezier(.3,1.8,.5,1)!important}
+.tiles{perspective:900px}
+/* icons hawa mein tairte hain */
+.tiles .o{animation:float3d 3.6s ease-in-out infinite}
+.tiles button:nth-child(2) .o{animation-delay:-.6s}.tiles button:nth-child(3) .o{animation-delay:-1.2s}
+.tiles button:nth-child(4) .o{animation-delay:-1.8s}.tiles button:nth-child(5) .o{animation-delay:-2.4s}.tiles button:nth-child(6) .o{animation-delay:-3s}
+@keyframes float3d{50%{transform:translateY(-5px) rotateY(18deg)}}
+/* sikka 3D ghoomta hai */
+.bart{animation:coin3d 5s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes coin3d{0%,100%{transform:perspective(500px) rotateY(-22deg) translateY(0)}50%{transform:perspective(500px) rotateY(22deg) translateY(-7px)}}
+.gift{animation:float3d 3s ease-in-out infinite}
+/* shishe par chamak */
+.bcard::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;z-index:3;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-160%) skewX(-18deg);animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{55%,100%{transform:translateX(460%) skewX(-18deg)}}
+body{-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}
+/* click par paani ki lehar */
+.rip{position:fixed;z-index:200;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 0 12px rgba(160,215,255,.9),inset 0 0 8px rgba(255,255,255,.8);animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(7);opacity:0}}
+
+/* ======================= SOFT 3D (clay) THEME ======================= */
+:root{--ink:#2f3a54;--muted:#6b7693;--or:#6d3fe0;--blue:#6d3fe0;--blue2:#2f3a54;
+  --soft:#e1e6f0;
+  --up:-9px -9px 20px rgba(255,255,255,.95),11px 14px 26px rgba(146,157,187,.48),inset 1px 1px 0 rgba(255,255,255,.9);
+  --up-s:-5px -5px 11px rgba(255,255,255,.95),6px 7px 14px rgba(146,157,187,.45),inset 1px 1px 0 rgba(255,255,255,.9);
+  --in:inset 5px 5px 11px rgba(146,157,187,.38),inset -5px -5px 11px rgba(255,255,255,.95)}
+html,body,body[data-p]{background:var(--soft)!important}
+body{font-family:'Outfit','Plus Jakarta Sans',system-ui,sans-serif;--ink:#2f3a54;--muted:#6b7693}
+.bg,body[data-p=home] .bg,body::after{display:none!important}
+
+.gl,.bp,.hd,body .hd,.bcard,.tiles,.ovd,.act,#t-home>#ci-card,.seg.gl,.ov .gl,.mo .gl,#toast,.box,#ads .gl.row,body[data-p] .hd{
+  background:var(--soft)!important;border:0!important;box-shadow:var(--up)!important;color:var(--ink);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.gl,.bp,.act,.tiles,.ovd,.bcard{border-radius:30px}
+#t-home.on,.tab.on{gap:18px}
+#app{padding-left:16px;padding-right:16px}
+.ov{background:rgba(47,58,84,.35)}
+#intro{background:var(--soft)}.is{background:var(--soft);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* headings */
+h2.t,.top h2,h2.cash,h2.t span,.top h2 span,h2.cash span{color:var(--ink);text-shadow:none}
+h2.t::after,.top h2::after,h2.cash::after{display:none}
+.gl>.rib,.gl>.tagw{background:none;box-shadow:none;padding:0;color:#5b2fd6;text-transform:uppercase;letter-spacing:2.5px;font-size:13.5px;gap:11px;align-items:center;display:flex}
+.gl>.rib>i,.gl>.tagw>i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:15px;color:#fff;background:linear-gradient(145deg,#a78bfa,#6d3fe0);box-shadow:var(--up-s)}
+.bp>header,.sheet h3{color:var(--ink)}.bp>header>i{color:#6d3fe0!important}
+.bp .in{background:transparent;box-shadow:none;padding:4px}
+
+/* balance + overview: halke 3D */
+.bcard::after{opacity:.55}
+.bhead>i,.ohead>span>i{color:#f5a300}
+#eye{background:var(--soft);box-shadow:var(--up-s);color:var(--ink)}
+.bnum{color:var(--ink);text-shadow:0 2px 0 #fff,0 5px 10px rgba(80,90,130,.25)}
+.bcoin{color:#b97800}
+.busd{background:var(--soft);box-shadow:var(--in)}
+.ohead button{box-shadow:0 4px 0 #c98a10,0 8px 14px rgba(200,140,20,.3)}
+.ocols>div{margin:0 4px;padding:10px 2px;border:0!important;border-radius:20px;background:var(--soft);box-shadow:var(--in)}
+
+/* 6 buttons */
+.tiles{gap:12px;padding:13px}
+.tiles button{background:var(--soft);border:0;border-radius:22px;box-shadow:var(--up-s)}
+.tiles .o{border-radius:18px}
+.tiles b{color:var(--ink)}.tiles small{color:var(--muted)}
+
+/* andar dhanse hue khane */
+.fld,.st div,.note,#wnet,.avl,.th,#m-rows,.ci div,.pill,.sheet .emp{background:var(--soft);box-shadow:var(--in);border:0}
+.st div:nth-child(n){background:var(--soft);border-radius:24px;padding:18px 4px}
+.st b{font-size:30px}.st div:nth-child(1) b{color:#7c4dff}.st div:nth-child(2) b{color:#0f9d63}.st div:nth-child(3) b{color:#d8345f}
+.st small{text-transform:uppercase;letter-spacing:1.5px}
+.ci .dn{background:linear-gradient(180deg,#3fd47a,#0b9a45);box-shadow:0 4px 0 #056b2e}
+.ci .cur{background:linear-gradient(180deg,#ffc53d,#f59300);box-shadow:0 4px 0 #b86a00}
+.cc button{background:var(--soft);border:2px solid transparent;box-shadow:var(--up-s)}
+.cc button.on{background:#ece5ff!important;border-color:#8b5cf6!important;color:#5b2fd6!important}
+.cc button.on::after{background:#7c3aed!important}
+
+/* ---- referral LINK: apna alag rang (jamni) ---- */
+.fld:has(#rl){background:linear-gradient(135deg,#ece6ff,#dfeaff);border:2.5px solid #b7a6f5;box-shadow:var(--in);min-height:66px;border-radius:24px;padding-right:0;border-right-width:2.5px;margin-right:74px;position:relative}
+.fld:has(#rl) input{color:#35129b;font-size:15px;font-weight:800;text-overflow:ellipsis;padding-right:10px}
+.fld:has(#rl)>i{color:#6d3fe0}
+.fld .mx[aria-label=Copy]{position:absolute;right:-76px;top:-3px;width:64px;height:62px;border-radius:21px;font-size:21px;padding:0;margin:0;background:linear-gradient(150deg,#a98bfa,#5f32d6)!important;--d:#3b1d99;box-shadow:0 7px 0 var(--d),0 14px 20px rgba(95,50,214,.35),inset 0 2px 0 rgba(255,255,255,.45)!important}
+[onclick="shareL()"].gb{--d:#4c2a9c;background:linear-gradient(100deg,#f472b6,#a855f7 55%,#6d3fe0)!important;min-height:62px;font-size:17px;margin-top:6px}
+a.ch{--a:#a98bfa;--b:#6d3fe0;--d:#3b1d99;border-radius:22px}
+
+/* ---- har button: mota 3D + chamak ---- */
+.gb:not(.off),a.ch,.mi,.sheet h3 button,.fld .mx,.seg button.on,.sl button,#wbtn{
+  box-shadow:0 7px 0 var(--d,#2a1c70),0 14px 20px rgba(70,60,140,.28),inset 0 3px 2px rgba(255,255,255,.45),inset 0 -4px 8px rgba(0,0,0,.14)!important}
+.gb:not(.off),[onclick="shareL()"],a.ch,.mi{position:relative;overflow:hidden;margin-bottom:8px}
+.gb:not(.off)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-140%) skewX(-18deg);animation:shine 4s ease-in-out infinite;pointer-events:none}
+.gb.off{box-shadow:var(--in)!important;background:var(--soft)!important}
+.sl button{--d:#000}
+.seg button{color:var(--muted)}.seg.gl{padding:9px 9px 15px}
+.sheet>div{background:var(--soft)}
+.sh-cap{color:var(--muted)}
+
+/* team: per invite */
+#t-team .row .ic{width:76px;height:76px;border-radius:24px;font-size:30px;background:linear-gradient(145deg,#ff5fae,#d22580);box-shadow:var(--up-s),inset 0 2px 2px rgba(255,255,255,.4)}
+#t-team #pf{color:var(--ink);font-size:30px!important}
+
+/* list icons chaukor gol */
+.ic{border-radius:16px}
+
+/* ---- neeche wali bar: beech mein bada gol button ---- */
+.dock>div,body .dock>div{background:var(--soft)!important;border:0!important;height:88px;border-radius:40px;box-shadow:var(--up),0 -4px 20px rgba(146,157,187,.3)!important;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 8px}
+#d-tasks{order:1;--c:#ff7a1a}#d-ads{order:2;--c:#ff4f9a}#d-home{order:3;--c:#f9a800}#d-team{order:4;--c:#8b5cf6}#d-cash{order:5;--c:#14b86a}
+.dk,body .dk,body[data-p] .dk.on,body .dk.on,.dk.on{box-shadow:none!important;background:none!important;height:auto;margin:0;justify-self:center;align-self:center;width:auto;gap:6px;color:var(--muted);font-size:12.5px;border-radius:0}
+.dk i,body .dk i{width:48px;height:46px;border-radius:17px;display:grid;place-items:center;font-size:20px;color:var(--c);background:var(--soft);box-shadow:var(--up-s)}
+i.fa-solid.fa-house,.dk i::before{background-clip:border-box}
+.dk.on{color:var(--c)!important}
+.dk.on i{color:#fff;background:var(--c);box-shadow:0 0 18px var(--c),inset 0 2px 3px rgba(255,255,255,.55);transform:translateY(-3px)}
+#d-home i{width:70px;height:70px;margin-top:-34px;border-radius:50%;font-size:29px;color:#fff;background:linear-gradient(160deg,#ffd451,#ffa51a);border:6px solid var(--soft);box-sizing:content-box;box-shadow:0 7px 0 #c97d00,0 12px 24px rgba(255,170,0,.5),inset 0 3px 3px rgba(255,255,255,.55)!important;transform:none}
+#d-home{color:var(--muted)}
+
+#app{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+/* ---- ربڑ (jelly) click ---- */
+.press{transform:translateY(5px) scale(.94,.9)!important;transition:transform .08s ease-out!important}
+.jel{animation:jelly .55s ease-out!important}
+@keyframes jelly{0%{transform:scale(.94,.9)}25%{transform:scale(1.12,.86)}45%{transform:scale(.91,1.1)}65%{transform:scale(1.05,.96)}82%{transform:scale(.98,1.02)}100%{transform:scale(1)}}
+.rip{border-color:rgba(139,92,246,.7);box-shadow:0 0 12px rgba(139,92,246,.5)}
+</style>
 </head>
 <body data-p="home">
 <svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -867,7 +988,7 @@ const cic=c=>'<span class="cic" style="background:'+COINS[c].bg+';color:'+COINS[
 document.querySelectorAll('[data-logo]').forEach(i=>i.src=CFG.LOGO);
 document.querySelectorAll('[data-logo-i]').forEach(i=>{i.style.background='center/cover url("'+CFG.LOGO+'")'});
 document.querySelectorAll('[data-bot]').forEach(i=>i.textContent='@'+CFG.BOT);
-const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#4f5f86');tg.setBackgroundColor&&tg.setBackgroundColor('#4f5f86');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
+const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#e1e6f0');tg.setBackgroundColor&&tg.setBackgroundColor('#e1e6f0');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
 const initData=(tg&&tg.initData)||'',tu=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,UID=tu&&tu.id;
 /* SECURITY: app sirf Telegram ke andar khulegi. Server bhi Telegram ka signature check karta hai. */
 if(!initData||!UID){
@@ -1192,6 +1313,28 @@ function endIntro(){$('intro').classList.add('out');setTimeout(()=>{$('intro').s
   endIntro();
   // Auto ads (in-app interstitial): 6 minute mein max 2, 30 second ke gap ke saath, 5 second baad pehla
   try{window.show_12485649({type:'inApp',inAppSettings:{frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false}})}catch(e){}
+})();
+</script>
+<script>
+/* 3D tilt + water ripple: sirf look, app ke kisi function ko nahi chherta */
+(function(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const SEL='.bcard,.ovd,.act';
+  let el=null;
+  function move(e){if(!el)return;const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,m=r.width>200?7:16,c=v=>Math.max(-.5,Math.min(.5,v));
+    el.style.setProperty('--ry',(c(x)*m*2)+'deg');el.style.setProperty('--rx',(-c(y)*m*2)+'deg')}
+  function up(){if(!el)return;const o=el;el=null;o.classList.add('back');['--rx','--ry','--py','--sc'].forEach(p=>o.style.removeProperty(p));setTimeout(()=>{if(el!==o)o.classList.remove('tilt','back')},520)}
+  addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,a,.me')){const d=document.createElement('i');d.className='rip';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),650)}
+    el=e.target.closest(SEL);if(!el)return;el.classList.remove('back');el.classList.add('tilt');
+    const sm=el.tagName==='BUTTON';el.style.setProperty('--py',sm?'4px':'0px');el.style.setProperty('--sc',sm?'.96':'.99');move(e);
+  },{passive:true});
+  addEventListener('pointermove',move,{passive:true});
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  const BTN='button,a.dk,a.ch,.me';let pb=null;
+  addEventListener('pointerdown',e=>{pb=e.target.closest(BTN);if(!pb||pb.disabled){pb=null;return}pb.classList.remove('jel');pb.classList.add('press')},{passive:true});
+  const rel=ok=>{if(!pb)return;const b=pb;pb=null;b.classList.remove('press');if(ok){void b.offsetWidth;b.classList.add('jel');setTimeout(()=>b.classList.remove('jel'),600)}};
+  addEventListener('pointerup',()=>rel(true));addEventListener('pointercancel',()=>rel(false));
 })();
 </script>
 </body>
